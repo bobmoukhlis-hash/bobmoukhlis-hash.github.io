@@ -2016,6 +2016,24 @@ input[type="text"]::placeholder{
     }
 
 
+    // Rimuove i vecchi messaggi di attesa rimasti salvati
+    conversations.forEach(conversation => {
+
+      conversation.messages =
+        (conversation.messages || []).filter(
+          message =>
+            !(
+              message.role === "ai" &&
+              (
+                message.text === "⏳ Sto pensando..." ||
+                message.text === "🎨 Sto modificando la foto..."
+              )
+            )
+        );
+
+    });
+
+
     let activeConversationId =
       localStorage.getItem(
         ACTIVE_CHAT_KEY
@@ -2129,11 +2147,19 @@ input[type="text"]::placeholder{
 
     function saveMessage(
       role,
-      text
+      text,
+      conversationId
     ){
 
       const conversation =
-        ensureConversation();
+        conversationId
+          ? conversations.find(
+              item => item.id === conversationId
+            )
+          : ensureConversation();
+
+      if(!conversation)
+        return;
 
 
       conversation.messages.push({
@@ -4041,6 +4067,8 @@ function closeCreditsPanel(){
       $("messages").scrollTop =
         $("messages").scrollHeight;
 
+      return d;
+
     }
 
 
@@ -4364,7 +4392,16 @@ function openImageViewer(imageUrl){
 // CHAT
 // =====================================================
 
+// true mentre Bob sta lavorando: evita doppi invii e doppi crediti
+let BOB_BUSY = false;
+
+
 async function sendMessage(){
+
+  if(BOB_BUSY){
+    showToast("⏳ Aspetta la risposta di Bob");
+    return;
+  }
 
   const input =
     $("input");
@@ -4398,8 +4435,12 @@ async function sendMessage(){
     const typing =
       add(
         "ai",
-        "🎨 Sto modificando la foto..."
+        "🎨 Sto modificando la foto...",
+        false
       );
+
+    BOB_BUSY =
+      true;
 
     $("sendBtn").disabled =
       true;
@@ -4681,6 +4722,9 @@ async function sendMessage(){
 
     }finally{
 
+      BOB_BUSY =
+        false;
+
       $("sendBtn").disabled =
         false;
 
@@ -4730,8 +4774,15 @@ async function sendMessage(){
   const typing =
     add(
       "ai",
-      "⏳ Sto pensando..."
+      "⏳ Sto pensando...",
+      false
     );
+
+  const chatId =
+    activeConversationId;
+
+  BOB_BUSY =
+    true;
 
 
   $("sendBtn").disabled =
@@ -4788,11 +4839,23 @@ async function sendMessage(){
       "Non ho ricevuto una risposta.";
 
 
-    add(
-      "ai",
-      reply,
-      true
-    );
+    if(chatId === activeConversationId){
+
+      add(
+        "ai",
+        reply,
+        true
+      );
+
+    }else{
+
+      saveMessage(
+        "ai",
+        reply,
+        chatId
+      );
+
+    }
 
 
     await loadBobCredits();
@@ -4828,19 +4891,38 @@ async function sendMessage(){
     );
 
 
-    add(
-      "ai",
+    const errorText =
       "❌ " +
       (
         error &&
         error.message
           ? error.message
           : "Errore di connessione."
-      )
-    );
+      );
+
+
+    if(chatId === activeConversationId){
+
+      add(
+        "ai",
+        errorText
+      );
+
+    }else{
+
+      saveMessage(
+        "ai",
+        errorText,
+        chatId
+      );
+
+    }
 
 
   }finally{
+
+    BOB_BUSY =
+      false;
 
     $("sendBtn").disabled =
       false;
@@ -5223,6 +5305,11 @@ function startMic(){
 
 async function generateImage(){
 
+  if(BOB_BUSY){
+    showToast("⏳ Aspetta la risposta di Bob");
+    return;
+  }
+
   const input =
     $("input");
 
@@ -5252,6 +5339,10 @@ async function generateImage(){
     btn.disabled = true;
   }
 
+
+  BOB_BUSY = true;
+
+  closeTools();
 
   input.value = "";
 
@@ -5528,132 +5619,6 @@ image.addEventListener(
 
   }
 );
-    // -----------------------------------------------------
-    // FOTO CLICCABILE
-    // -----------------------------------------------------
-
-    image.style.cursor =
-      "pointer";
-
-    image.style.pointerEvents =
-      "auto";
-
-    image.setAttribute(
-      "role",
-      "button"
-    );
-
-    image.setAttribute(
-      "tabindex",
-      "0"
-    );
-
-
-    image.addEventListener(
-      "click",
-      function(){
-
-        const viewer =
-          document.createElement(
-            "div"
-          );
-
-        viewer.style.position =
-          "fixed";
-
-        viewer.style.left =
-          "0";
-
-        viewer.style.top =
-          "0";
-
-        viewer.style.width =
-          "100%";
-
-        viewer.style.height =
-          "100%";
-
-        viewer.style.background =
-          "rgba(0,0,0,.95)";
-
-        viewer.style.zIndex =
-          "999999";
-
-        viewer.style.display =
-          "flex";
-
-        viewer.style.alignItems =
-          "center";
-
-        viewer.style.justifyContent =
-          "center";
-
-        viewer.style.padding =
-          "20px";
-
-        viewer.style.boxSizing =
-          "border-box";
-
-        viewer.style.cursor =
-          "pointer";
-
-
-        const bigImage =
-          document.createElement(
-            "img"
-          );
-
-        bigImage.src =
-          imageUrl;
-
-        bigImage.alt =
-          "Immagine generata da ChatAI Bob";
-
-        bigImage.style.maxWidth =
-          "100%";
-
-        bigImage.style.maxHeight =
-          "100%";
-
-        bigImage.style.width =
-          "auto";
-
-        bigImage.style.height =
-          "auto";
-
-        bigImage.style.objectFit =
-          "contain";
-
-        bigImage.style.borderRadius =
-          "10px";
-
-        bigImage.style.pointerEvents =
-          "none";
-
-
-        viewer.appendChild(
-          bigImage
-        );
-
-
-        viewer.addEventListener(
-          "click",
-          function(){
-
-            viewer.remove();
-
-          }
-        );
-
-
-        document.body.appendChild(
-          viewer
-        );
-
-      }
-    );
-
-
     content.appendChild(
       image
     );
@@ -5720,6 +5685,8 @@ image.addEventListener(
 
 
   }finally{
+
+    BOB_BUSY = false;
 
     if(btn){
       btn.disabled = false;
