@@ -1,0 +1,5813 @@
+<!DOCTYPE html>
+<html lang="it">
+
+<head>
+
+  <meta charset="UTF-8">
+
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+  >
+
+  <title>ChatAI Bob</title>
+
+  <link rel="manifest" href="./manifest.json">
+
+  <meta
+    name="theme-color"
+    content="#070b14"
+  >
+
+  <meta
+    name="mobile-web-app-capable"
+    content="yes"
+  >
+
+  <meta
+    name="apple-mobile-web-app-capable"
+    content="yes"
+  >
+
+  <style>
+
+    *{
+      box-sizing:border-box;
+    }
+
+    html,
+    body{
+      margin:0;
+      padding:0;
+      width:100%;
+      height:100%;
+    }
+
+    body{
+      font-family:
+        Arial,
+        Helvetica,
+        sans-serif;
+
+      background:
+        radial-gradient(
+          circle at top,
+          #111c35 0%,
+          #070b14 45%,
+          #05070d 100%
+        );
+
+      color:#f1f5f9;
+    }
+
+    button,
+    input{
+      font-family:inherit;
+    }
+
+    button{
+      -webkit-tap-highlight-color:transparent;
+    }
+
+    /* =========================
+       APP
+       ========================= */
+
+    .app{
+      width:100%;
+      min-height:100vh;
+      display:flex;
+      flex-direction:column;
+    }
+
+    /* =========================
+       HEADER
+       ========================= */
+
+    .top{
+      position:sticky;
+      top:0;
+      z-index:50;
+
+      width:100%;
+
+      padding:
+        calc(12px + env(safe-area-inset-top))
+        16px
+        12px;
+
+      display:flex;
+      align-items:center;
+      gap:12px;
+
+      background:rgba(11,15,20,.92);
+
+      backdrop-filter:blur(18px);
+      -webkit-backdrop-filter:blur(18px);
+
+      border-bottom:
+        1px solid rgba(255,255,255,.08);
+
+      box-shadow:
+        0 8px 30px rgba(0,0,0,.25);
+    }
+
+    .menu-btn{
+      position:relative;
+      z-index:300;
+
+      width:40px;
+      height:40px;
+
+      flex:0 0 40px;
+
+      display:flex;
+      align-items:center;
+      justify-content:center;
+
+      border:
+        1px solid rgba(255,255,255,.08);
+
+      border-radius:12px;
+
+      background:#151b23;
+      color:#f4f7fb;
+
+      font-size:22px;
+
+      cursor:pointer;
+
+      pointer-events:auto;
+      touch-action:manipulation;
+
+      transition:
+        background .2s ease,
+        transform .2s ease;
+    }
+
+    .menu-btn:hover{
+      background:#1d262f;
+    }
+
+    .menu-btn:active{
+      transform:scale(.94);
+    }
+
+    .brand{
+      display:flex;
+      align-items:center;
+      gap:10px;
+
+      min-width:0;
+    }
+
+    .logo{
+      width:42px;
+      height:42px;
+
+      flex:0 0 42px;
+
+      display:flex;
+      align-items:center;
+      justify-content:center;
+
+      border-radius:14px;
+
+      background:
+        linear-gradient(
+          135deg,
+          #19c37d,
+          #0f9f68
+        );
+
+      font-size:22px;
+
+      box-shadow:
+        0 6px 20px rgba(25,195,125,.25);
+    }
+
+    .brand-text{
+      display:flex;
+      flex-direction:column;
+      gap:2px;
+
+      min-width:0;
+    }
+
+    .brand-title{
+      font-size:16px;
+      font-weight:800;
+      letter-spacing:.2px;
+
+      white-space:nowrap;
+    }
+
+    .status{
+      margin-left:auto;
+
+      display:flex;
+      align-items:center;
+      gap:7px;
+
+      padding:7px 10px;
+
+      border-radius:999px;
+
+      background:rgba(15,23,42,.85);
+
+      border:
+        1px solid rgba(255,255,255,.08);
+
+      font-size:11px;
+      color:#cbd5e1;
+
+      white-space:nowrap;
+    }
+
+    .status-dot{
+      width:7px;
+      height:7px;
+
+      flex:0 0 7px;
+
+      border-radius:50%;
+
+      background:#22c55e;
+
+      box-shadow:
+        0 0 10px rgba(34,197,94,.8);
+    }
+
+    /* =========================
+       SIDE MENU
+       ========================= */
+
+    .side-menu{
+      position:fixed;
+
+      top:0;
+      left:0;
+
+      z-index:200;
+
+      width:290px;
+      max-width:85vw;
+      height:100vh;
+
+      padding:
+        calc(18px + env(safe-area-inset-top))
+        14px
+        calc(18px + env(safe-area-inset-bottom));
+
+      background:#0b111c;
+
+      border-right:
+        1px solid rgba(255,255,255,.08);
+
+      box-shadow:
+        15px 0 45px rgba(0,0,0,.40);
+
+      transform:translateX(-105%);
+
+      transition:
+        transform .25s ease;
+
+      overflow-y:auto;
+    }
+
+    .side-menu.show{
+      transform:translateX(0);
+    }
+
+    .side-menu-header{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+
+      margin-bottom:18px;
+    }
+
+    .side-menu-title{
+      font-size:17px;
+      font-weight:800;
+    }
+
+    .close-menu{
+      width:38px;
+      height:38px;
+
+      display:flex;
+      align-items:center;
+      justify-content:center;
+
+      border:
+        1px solid rgba(255,255,255,.08);
+
+      border-radius:11px;
+
+      background:#151b23;
+      color:#fff;
+
+      font-size:20px;
+
+      cursor:pointer;
+    }
+
+    .new-chat-btn{
+      width:100%;
+
+      padding:11px 13px;
+
+      border:
+        1px solid rgba(25,195,125,.35);
+
+      border-radius:12px;
+
+      background:
+        rgba(25,195,125,.12);
+
+      color:#19c37d;
+
+      font-size:13px;
+      font-weight:700;
+
+      cursor:pointer;
+
+      margin-bottom:15px;
+    }
+
+    .new-chat-btn:hover{
+      background:
+        rgba(25,195,125,.20);
+    }
+
+    .conversations-title{
+      margin:8px 4px;
+
+      color:#64748b;
+
+      font-size:11px;
+
+      text-transform:uppercase;
+
+      letter-spacing:.5px;
+    }
+
+    .conversation-list{
+      display:flex;
+      flex-direction:column;
+      gap:6px;
+    }
+
+    .conversation-item{
+      display:flex;
+      align-items:center;
+      gap:8px;
+
+      width:100%;
+
+      padding:10px;
+
+      border:
+        1px solid transparent;
+
+      border-radius:11px;
+
+      background:transparent;
+
+      color:#cbd5e1;
+
+      cursor:pointer;
+
+      text-align:left;
+    }
+
+    .conversation-item:hover{
+      background:#151b23;
+    }
+
+    .conversation-item.active{
+      background:#17231f;
+
+      border-color:
+        rgba(25,195,125,.25);
+    }
+
+    .conversation-name{
+      flex:1;
+
+      overflow:hidden;
+
+      white-space:nowrap;
+
+      text-overflow:ellipsis;
+
+      font-size:12px;
+    }
+
+    .delete-conversation{
+      flex:0 0 auto;
+
+      width:28px;
+      height:28px;
+
+      display:flex;
+      align-items:center;
+      justify-content:center;
+
+      border:0;
+
+      border-radius:8px;
+
+      background:transparent;
+
+      color:#64748b;
+
+      cursor:pointer;
+
+      font-size:14px;
+    }
+
+    .delete-conversation:hover{
+      color:#ef4444;
+      background:rgba(239,68,68,.08);
+    }
+
+    .empty-conversations{
+      padding:12px 5px;
+
+      color:#64748b;
+
+      font-size:12px;
+    }
+
+    .menu-overlay{
+      display:none;
+
+      position:fixed;
+
+      inset:0;
+
+      z-index:150;
+
+      background:
+        rgba(0,0,0,.48);
+    }
+
+    .menu-overlay.show{
+      display:block;
+    }
+
+    /* =========================
+       BOB WORLD MENU
+       ========================= */
+
+    .menu-section-title{
+      margin:18px 4px 9px;
+      padding-left:6px;
+
+      color:#8b9cff;
+
+      font-size:11px;
+      font-weight:800;
+
+      text-transform:uppercase;
+      letter-spacing:1px;
+    }
+
+    .menu-item{
+      width:100%;
+      min-height:48px;
+
+      display:flex;
+      align-items:center;
+
+      gap:12px;
+
+      padding:10px 12px;
+      margin:5px 0;
+
+      border:
+        1px solid rgba(255,255,255,.06);
+
+      border-radius:13px;
+
+      background:
+        linear-gradient(
+          135deg,
+          rgba(30,41,59,.55),
+          rgba(15,23,42,.45)
+        );
+
+      color:#dbeafe;
+
+      font-family:inherit;
+      font-size:13px;
+      font-weight:600;
+
+      text-align:left;
+      text-decoration:none;
+
+      cursor:pointer;
+
+      box-shadow:
+        0 4px 14px rgba(0,0,0,.16);
+
+      transition:
+        transform .18s ease,
+        background .18s ease,
+        border-color .18s ease,
+        box-shadow .18s ease,
+        color .18s ease;
+    }
+
+    .menu-item:hover{
+      background:
+        linear-gradient(
+          135deg,
+          rgba(59,130,246,.18),
+          rgba(139,92,246,.16)
+        );
+
+      border-color:
+        rgba(99,102,241,.35);
+
+      color:#ffffff;
+
+      box-shadow:
+        0 6px 20px rgba(59,130,246,.12);
+    }
+
+    .menu-item:active{
+      transform:scale(.97);
+    }
+
+    .menu-item-icon{
+      width:30px;
+      height:30px;
+
+      flex:0 0 30px;
+
+      display:flex;
+      align-items:center;
+      justify-content:center;
+
+      border-radius:9px;
+
+      background:
+        rgba(59,130,246,.12);
+
+      font-size:17px;
+
+      box-shadow:
+        inset 0 0 0 1px rgba(255,255,255,.04);
+    }
+
+    .menu-support{
+      color:#fda4af;
+
+      background:
+        linear-gradient(
+          135deg,
+          rgba(244,63,94,.10),
+          rgba(190,24,93,.08)
+        );
+    }
+
+    .menu-support:hover{
+      color:#fff;
+
+      background:
+        linear-gradient(
+          135deg,
+          rgba(244,63,94,.20),
+          rgba(190,24,93,.16)
+        );
+
+      border-color:
+        rgba(244,63,94,.30);
+
+      box-shadow:
+        0 6px 20px rgba(244,63,94,.12);
+    }
+
+    .menu-divider{
+      height:1px;
+
+      margin:
+        16px 5px 10px;
+
+      background:
+        linear-gradient(
+          90deg,
+          transparent,
+          rgba(148,163,184,.18),
+          transparent
+        );
+    }
+
+    /* =========================
+       MAIN
+       ========================= */
+
+    .wrap{
+      width:100%;
+      max-width:920px;
+
+      margin:0 auto;
+
+      padding:
+        14px
+        14px
+        calc(14px + env(safe-area-inset-bottom));
+    }
+
+    .card{
+      width:100%;
+
+      background:
+        rgba(8,14,27,.82);
+
+      border:
+        1px solid rgba(255,255,255,.08);
+
+      border-radius:24px;
+
+      overflow:hidden;
+
+      box-shadow:
+        0 20px 60px rgba(0,0,0,.28);
+    }
+
+    /* =========================
+       MESSAGES
+       ========================= */
+
+    #messages{
+      height:
+        calc(100vh - 280px);
+
+      min-height:400px;
+
+      overflow-y:auto;
+
+      padding:20px 16px;
+
+      scroll-behavior:smooth;
+    }
+
+    #messages::-webkit-scrollbar{
+      width:5px;
+    }
+
+    #messages::-webkit-scrollbar-thumb{
+      background:#263247;
+      border-radius:999px;
+    }
+
+    .msg{
+      width:100%;
+
+      margin:16px 0;
+
+      display:flex;
+      flex-direction:column;
+    }
+
+    .msg.user{
+      align-items:flex-end;
+    }
+
+    .message-line{
+      width:100%;
+
+      display:flex;
+      align-items:flex-start;
+
+      gap:10px;
+
+      max-width:100%;
+    }
+
+    .msg.user .message-line{
+      justify-content:flex-end;
+    }
+
+    .bubble{
+      max-width:
+        min(78%, 680px);
+
+      padding:
+        12px 14px;
+
+      border-radius:16px;
+
+      background:#111827;
+
+      border:
+        1px solid rgba(255,255,255,.07);
+
+      color:#e5e7eb;
+
+      font-size:14px;
+
+      line-height:1.55;
+
+      white-space:pre-wrap;
+
+      overflow-wrap:anywhere;
+
+      box-shadow:
+        0 5px 18px rgba(0,0,0,.12);
+    }
+
+    .msg.ai .bubble{
+      border-top-left-radius:6px;
+    }
+
+    .msg.user .bubble{
+      background:
+        linear-gradient(
+          135deg,
+          #19c37d,
+          #0f9f68
+        );
+
+      color:#fff;
+
+      border:0;
+
+      border-top-right-radius:6px;
+    }
+
+    .avatar{
+      flex:0 0 32px;
+
+      width:32px;
+      height:32px;
+
+      display:flex;
+      align-items:center;
+      justify-content:center;
+
+      border-radius:11px;
+
+      background:
+        linear-gradient(
+          135deg,
+          #19c37d,
+          #0f9f68
+        );
+
+      font-size:16px;
+
+      box-shadow:
+        0 5px 18px rgba(25,195,125,.20);
+    }
+
+    /* =========================
+       MESSAGE ACTIONS
+       ========================= */
+
+    .message-actions{
+      display:flex;
+
+      align-items:center;
+
+      gap:6px;
+
+      flex-wrap:wrap;
+
+      margin-top:8px;
+
+      margin-left:42px;
+    }
+
+    .message-action{
+      display:inline-flex;
+
+      align-items:center;
+      justify-content:center;
+
+      min-height:32px;
+
+      padding:7px 10px;
+
+      border-radius:10px;
+
+      border:
+        1px solid rgba(255,255,255,.08);
+
+      background:#111827;
+
+      color:#94a3b8;
+
+      font-size:11px;
+
+      line-height:1;
+
+      cursor:pointer;
+
+      -webkit-appearance:none;
+      appearance:none;
+
+      user-select:none;
+      -webkit-user-select:none;
+
+      touch-action:manipulation;
+
+      transition:
+        background .18s ease,
+        border-color .18s ease,
+        color .18s ease,
+        transform .12s ease;
+    }
+
+    .message-action:hover{
+      background:#1e293b;
+
+      color:#fff;
+
+      border-color:
+        rgba(25,195,125,.35);
+    }
+
+    .message-action:active{
+      transform:scale(.95);
+    }
+
+    .message-action.active{
+      background:
+        rgba(25,195,125,.16);
+
+      color:#19c37d;
+
+      border-color:
+        rgba(25,195,125,.55);
+
+      box-shadow:
+        0 0 0 2px
+        rgba(25,195,125,.06);
+    }
+
+    /* =========================
+       TYPING
+       ========================= */
+
+    .typing{
+      display:flex;
+
+      align-items:center;
+
+      gap:5px;
+    }
+
+    .typing span{
+      width:6px;
+      height:6px;
+
+      border-radius:50%;
+
+      background:#64748b;
+
+      animation:
+        typing 1.2s
+        infinite
+        ease-in-out;
+    }
+
+    .typing span:nth-child(2){
+      animation-delay:.15s;
+    }
+
+    .typing span:nth-child(3){
+      animation-delay:.30s;
+    }
+
+    @keyframes typing{
+
+      0%,60%,100%{
+        transform:translateY(0);
+        opacity:.35;
+      }
+
+      30%{
+        transform:translateY(-4px);
+        opacity:1;
+      }
+
+    }
+
+    /* =========================
+       TOOLBAR
+       ========================= */
+
+    .input-box{
+      position:relative;
+      z-index:100;
+
+      display:flex;
+
+      align-items:center;
+
+      gap:8px;
+
+      padding:8px;
+
+      background:#151b23;
+
+      border:
+        1px solid rgba(255,255,255,.09);
+
+      border-radius:18px;
+
+      transition:
+        border-color .2s ease,
+        box-shadow .2s ease;
+    }
+
+    .input-box:focus-within{
+      border-color:#19c37d;
+
+      box-shadow:
+        0 0 0 3px
+        rgba(25,195,125,.08);
+    }
+
+   input[type="text"]{
+  flex:1;
+  width:100%;
+  min-height:42px;
+  background:transparent;
+  color:#fff;
+  border:0;
+  outline:none;
+  padding:10px 8px;
+  font-size:14px;
+
+  position:relative;
+  z-index:30;
+  pointer-events:auto;
+  touch-action:manipulation;
+  cursor:text;
+  -webkit-user-select:text;
+  user-select:text;
+}
+
+input[type="text"]::placeholder{
+  color:#64748b;
+}
+
+    input[type="text"]::placeholder{
+      color:#64748b;
+    }
+
+    .icon-btn{
+      width:42px;
+      height:42px;
+
+      flex:0 0 42px;
+
+      display:flex;
+
+      align-items:center;
+      justify-content:center;
+
+      border:0;
+
+      border-radius:13px;
+
+      background:#111827;
+
+      color:#cbd5e1;
+
+      cursor:pointer;
+
+      font-size:18px;
+
+      transition:.2s ease;
+    }
+
+    .icon-btn:hover{
+      background:#1e293b;
+
+      color:#fff;
+
+      transform:translateY(-1px);
+    }
+
+    .icon-btn:disabled{
+      opacity:.45;
+
+      cursor:not-allowed;
+
+      transform:none;
+    }
+
+    .plus-btn,
+    #micBtn{
+      background:#151b23;
+
+      color:#cbd5e1;
+
+      border:
+        1px solid rgba(255,255,255,.08);
+    }
+
+    .plus-btn:hover,
+    #micBtn:hover{
+      background:#1d262f;
+
+      color:#19c37d;
+
+      border-color:
+        rgba(25,195,125,.35);
+    }
+
+    .plus-btn{
+      font-size:22px;
+    }
+
+    .plus-btn.active{
+      background:#1e293b;
+
+      color:#38bdf8;
+
+      transform:rotate(45deg);
+    }
+
+    .send-btn{
+      background:
+        linear-gradient(
+          135deg,
+          #19c37d,
+          #0f9f68
+        );
+
+      color:#fff;
+
+      box-shadow:
+        0 5px 18px
+        rgba(25,195,125,.25);
+    }
+
+    .send-btn:hover{
+      filter:brightness(1.08);
+    }
+
+    .tools-panel{
+      display:none;
+
+      margin-top:10px;
+
+      padding:10px;
+
+      gap:8px;
+
+      flex-wrap:wrap;
+
+      background:
+        rgba(10,16,32,.96);
+
+      border:
+        1px solid rgba(255,255,255,.08);
+
+      border-radius:16px;
+
+      box-shadow:
+        0 12px 35px rgba(0,0,0,.25);
+
+      animation:
+        toolsIn .18s ease;
+    }
+
+    .tools-panel.show{
+      display:flex;
+    }
+
+    @keyframes toolsIn{
+
+      from{
+        opacity:0;
+        transform:translateY(-6px);
+      }
+
+      to{
+        opacity:1;
+        transform:translateY(0);
+      }
+
+    }
+
+    .tool-btn{
+      display:flex;
+
+      align-items:center;
+
+      gap:6px;
+
+      padding:8px 10px;
+
+      border-radius:11px;
+
+      border:
+        1px solid rgba(255,255,255,.07);
+
+      background:#0d1525;
+
+      color:#94a3b8;
+
+      font-size:11px;
+
+      cursor:pointer;
+
+      transition:.2s ease;
+    }
+
+    .tool-btn:hover{
+      color:#fff;
+
+      border-color:#38bdf8;
+
+      background:#111d31;
+    }
+
+    .tool-btn:disabled{
+      opacity:.35;
+
+      cursor:not-allowed;
+    }
+
+    /* =========================
+       PHOTO
+       ========================= */
+
+    .photo-area{
+      display:none;
+    }
+
+    #photo{
+      display:none;
+    }
+
+    /* =========================
+       SUPPORT
+       ========================= */
+
+    .support{
+      margin-top:10px;
+
+      display:flex;
+
+      justify-content:space-between;
+
+      align-items:center;
+
+      gap:10px;
+
+      padding:9px 2px;
+
+      color:#64748b;
+
+      font-size:11px;
+    }
+
+    .paypal-btn{
+      display:inline-flex;
+
+      align-items:center;
+
+      justify-content:center;
+
+      padding:8px 11px;
+
+      border-radius:10px;
+
+      background:#0070ba;
+
+      color:#fff;
+
+      font-size:11px;
+
+      font-weight:bold;
+
+      text-decoration:none;
+
+      transition:.2s ease;
+    }
+
+    .paypal-btn:hover{
+      opacity:.9;
+
+      transform:translateY(-1px);
+    }
+
+    /* =========================
+       TOAST
+       ========================= */
+
+    .toast{
+      position:fixed;
+
+      left:50%;
+
+      bottom:
+        calc(25px + env(safe-area-inset-bottom));
+
+      transform:
+        translate(-50%,20px);
+
+      padding:10px 15px;
+
+      border-radius:12px;
+
+      background:#111827;
+
+      border:
+        1px solid rgba(255,255,255,.1);
+
+      color:#fff;
+
+      font-size:12px;
+
+      opacity:0;
+
+      pointer-events:none;
+
+      transition:.25s ease;
+
+      z-index:500;
+    }
+
+    .toast.show{
+      opacity:1;
+
+      transform:
+        translate(-50%,0);
+    }
+
+    /* =========================
+       BOB CREDITS MODAL
+       ========================= */
+
+    .credits-modal{
+      position:fixed;
+
+      inset:0;
+
+      z-index:9999;
+
+      display:flex;
+
+      align-items:center;
+      justify-content:center;
+
+      padding:20px;
+
+      background:
+        rgba(0,0,0,.68);
+
+      backdrop-filter:blur(8px);
+      -webkit-backdrop-filter:blur(8px);
+    }
+
+    .credits-box{
+      width:100%;
+      max-width:390px;
+
+      padding:22px;
+
+      border:
+        1px solid rgba(255,255,255,.10);
+
+      border-radius:22px;
+
+      background:
+        linear-gradient(
+          145deg,
+          #111827,
+          #0b1220
+        );
+
+      box-shadow:
+        0 20px 60px rgba(0,0,0,.45);
+
+      color:#fff;
+
+      animation:
+        creditsIn .20s ease;
+    }
+
+    @keyframes creditsIn{
+
+      from{
+        opacity:0;
+        transform:
+          translateY(10px)
+          scale(.97);
+      }
+
+      to{
+        opacity:1;
+        transform:
+          translateY(0)
+          scale(1);
+      }
+
+    }
+
+    .credits-header{
+      display:flex;
+
+      align-items:center;
+      justify-content:space-between;
+
+      margin-bottom:20px;
+    }
+
+    .credits-title{
+      font-size:20px;
+      font-weight:800;
+    }
+
+    .credits-close{
+      width:36px;
+      height:36px;
+
+      display:flex;
+
+      align-items:center;
+      justify-content:center;
+
+      border:0;
+
+      border-radius:10px;
+
+      background:
+        rgba(255,255,255,.07);
+
+      color:#cbd5e1;
+
+      font-size:22px;
+
+      cursor:pointer;
+    }
+
+    .credits-close:hover{
+      background:
+        rgba(255,255,255,.12);
+
+      color:#fff;
+    }
+
+    .credits-balance{
+      padding:22px;
+
+      border-radius:18px;
+
+      text-align:center;
+
+      background:
+        linear-gradient(
+          135deg,
+          rgba(59,130,246,.18),
+          rgba(139,92,246,.18)
+        );
+
+      border:
+        1px solid rgba(99,102,241,.25);
+    }
+
+    .credits-balance-label{
+      color:#94a3b8;
+
+      font-size:12px;
+
+      margin-bottom:6px;
+    }
+
+    .credits-number{
+      font-size:42px;
+
+      font-weight:900;
+
+      background:
+        linear-gradient(
+          90deg,
+          #60a5fa,
+          #a78bfa
+        );
+
+      -webkit-background-clip:text;
+      background-clip:text;
+
+      color:transparent;
+    }
+
+    .credits-unit{
+      color:#cbd5e1;
+
+      font-size:13px;
+
+      margin-top:2px;
+    }
+
+    .credits-info{
+      display:grid;
+
+      grid-template-columns:
+        1fr 1fr;
+
+      gap:10px;
+
+      margin-top:14px;
+    }
+
+    .credits-stat{
+      padding:12px;
+
+      border-radius:12px;
+
+      background:
+        rgba(255,255,255,.05);
+
+      text-align:center;
+    }
+
+    .credits-stat strong{
+      display:block;
+
+      font-size:18px;
+
+      color:#e2e8f0;
+    }
+
+    .credits-stat span{
+      color:#64748b;
+
+      font-size:11px;
+    }
+
+    .credits-actions{
+      margin-top:18px;
+    }
+
+    .credits-action{
+      width:100%;
+
+      min-height:46px;
+
+      margin-top:9px;
+
+      border:
+        1px solid rgba(255,255,255,.08);
+
+      border-radius:12px;
+
+      background:
+        rgba(255,255,255,.05);
+
+      color:#e2e8f0;
+
+      font-family:inherit;
+
+      font-size:13px;
+
+      font-weight:700;
+
+      cursor:pointer;
+
+      transition:.18s ease;
+    }
+
+    .credits-action:hover{
+      background:
+        rgba(59,130,246,.14);
+
+      border-color:
+        rgba(99,102,241,.30);
+
+      transform:
+        translateY(-1px);
+    }
+
+    .credits-note{
+      margin-top:15px;
+
+      color:#64748b;
+
+      font-size:10px;
+
+      line-height:1.5;
+
+      text-align:center;
+    }
+
+    /* =========================
+       MOBILE
+       ========================= */
+
+    @media(max-width:600px){
+
+      .top{
+        padding-left:12px;
+        padding-right:12px;
+      }
+
+      .logo{
+        width:38px;
+        height:38px;
+
+        flex-basis:38px;
+
+        border-radius:12px;
+      }
+
+      .brand-title{
+        font-size:15px;
+      }
+
+      .status{
+        padding:6px 8px;
+      }
+
+      .wrap{
+        padding:7px;
+      }
+
+      .card{
+        border-radius:19px;
+      }
+
+      #messages{
+        height:
+          calc(100vh - 285px);
+
+        min-height:360px;
+
+        padding:15px 10px;
+      }
+
+      .message-line{
+        max-width:100%;
+      }
+
+      .bubble{
+        max-width:82%;
+
+        font-size:14px;
+
+        padding:
+          11px 13px;
+      }
+
+      .message-actions{
+        margin-left:40px;
+      }
+
+      .message-action{
+        padding:6px 8px;
+
+        font-size:10px;
+      }
+
+      .support{
+        flex-direction:column;
+
+        align-items:flex-start;
+      }
+
+      .side-menu{
+        width:285px;
+      }
+
+      .credits-box{
+        max-width:100%;
+        padding:18px;
+      }
+
+    }
+
+  </style>
+
+</head>
+
+<body>
+
+  <!-- =========================
+       MENU LATERALE
+       ========================= -->
+
+  <div
+    class="menu-overlay"
+    id="menuOverlay"
+    onclick="closeSideMenu()"
+  ></div>
+
+
+  <aside
+    class="side-menu"
+    id="sideMenu"
+  >
+
+    <div class="side-menu-header">
+
+      <div class="side-menu-title">
+        🤖 Bob World
+      </div>
+
+      <button
+        class="close-menu"
+        type="button"
+        onclick="closeSideMenu()"
+        aria-label="Chiudi menu"
+      >
+        ×
+      </button>
+
+    </div>
+
+
+    <button
+      class="new-chat-btn"
+      type="button"
+      onclick="newConversation()"
+    >
+      ＋ Nuova chat
+    </button>
+
+
+    <div class="conversations-title">
+      Le tue chat
+    </div>
+
+
+    <div
+      class="conversation-list"
+      id="conversationList"
+    ></div>
+
+
+    <div class="menu-section-title">
+      Bob World
+    </div>
+
+
+
+
+
+
+
+
+    <button
+      class="menu-item"
+      type="button"
+      onclick="openBobSection('credits')"
+    >
+      <span class="menu-item-icon">💎</span>
+      <span>I miei crediti</span>
+    </button>
+
+
+    <button
+      class="menu-item"
+      type="button"
+      onclick="openBobSection('settings')"
+    >
+      <span class="menu-item-icon">⚙️</span>
+      <span>Impostazioni</span>
+    </button>
+
+
+    <div class="menu-divider"></div>
+
+
+
+  </aside>
+
+
+  <!-- =========================
+       APP
+       ========================= -->
+
+  <div class="app">
+
+    <!-- HEADER -->
+
+    <div class="top">
+
+      <button
+        class="menu-btn"
+        type="button"
+        onclick="toggleSideMenu()"
+        aria-label="Menu"
+      >
+        ☰
+      </button>
+
+
+      <div class="brand">
+
+        <div class="logo">
+          🤖
+        </div>
+
+        <div class="brand-text">
+
+          <div class="brand-title">
+            Bob World
+          </div>
+
+        </div>
+
+      </div>
+
+
+      <div class="status">
+
+        <span class="status-dot"></span>
+
+        <span id="status">
+          Online
+        </span>
+
+      </div>
+
+    </div>
+
+
+    <!-- CONTENUTO -->
+
+    <div class="wrap">
+
+      <div class="card">
+
+        <div id="messages"></div>
+
+
+        <!-- TOOLBAR -->
+
+       <div class="input-box">
+
+  <button
+    class="icon-btn plus-btn"
+    id="plusBtn"
+    type="button"
+    onclick="toggleTools()"
+    title="Altre funzioni"
+    aria-label="Altre funzioni"
+  >
+    ＋
+  </button>
+
+
+  <!-- FOTO -->
+
+  <button
+    class="icon-btn"
+    id="photoBtn"
+    type="button"
+    onclick="openPhotoPicker()"
+    title="Carica una foto"
+    aria-label="Carica una foto"
+  >
+    📷
+  </button>
+
+
+  <input
+    id="input"
+    type="text"
+    placeholder="Scrivi un messaggio..."
+    autocomplete="off"
+    enterkeyhint="send"
+    inputmode="text"
+    autocapitalize="sentences"
+  >
+
+
+  <button
+    class="icon-btn"
+    id="micBtn"
+    type="button"
+    onclick="startMic()"
+    title="Microfono"
+    aria-label="Microfono"
+  >
+    🎤
+  </button>
+
+
+  <button
+    class="icon-btn send-btn"
+    id="sendBtn"
+    type="button"
+    onclick="sendMessage()"
+    title="Invia"
+    aria-label="Invia"
+  >
+    ➤
+  </button>
+
+</div>
+
+
+        <!-- STRUMENTI -->
+
+        <div
+          class="tools-panel"
+          id="toolsPanel"
+        >
+
+          <button
+            class="tool-btn"
+            id="clearBtn"
+            type="button"
+          >
+            🗑️ Pulisci
+          </button>
+
+
+          <button
+            class="tool-btn"
+            id="voiceToggle"
+            type="button"
+            onclick="toggleVoice()"
+          >
+            🔊 Voce ON
+          </button>
+
+          <button
+            class="tool-btn"
+            id="imageBtn"
+            type="button"
+            onclick="generateImage()"
+          >
+            🖼️ Crea immagine
+          </button>
+
+        </div>
+
+        <!-- INPUT FOTO NASCOSTO -->
+
+        <div class="photo-area">
+
+          <input
+            type="file"
+            id="photo"
+            accept="image/*"
+          >
+
+        </div>
+
+
+        <!-- SUPPORTO -->
+
+
+      </div>
+
+    </div>
+
+  </div>
+
+
+  <!-- TOAST -->
+
+  <div
+    id="toast"
+    class="toast"
+  ></div>
+
+
+  <script>
+
+    // =====================================================
+    // CONFIG
+    // =====================================================
+
+    const API =
+      "https://chatai-bob-backend.onrender.com";
+
+
+    const $ =
+      (id) =>
+        document.getElementById(id);
+
+
+    // =====================================================
+    // CLIENT ID BASE
+    // =====================================================
+
+    let BASE_CLIENT_ID =
+      localStorage.getItem(
+        "CLIENT_ID"
+      );
+
+
+    if(!BASE_CLIENT_ID){
+
+      BASE_CLIENT_ID =
+        "web_" +
+        Math.random()
+          .toString(36)
+          .slice(2) +
+        Date.now().toString(36);
+
+
+      localStorage.setItem(
+        "CLIENT_ID",
+        BASE_CLIENT_ID
+      );
+
+    }
+
+
+    // =====================================================
+    // CRONOLOGIA CONVERSAZIONI
+    // =====================================================
+
+    const STORAGE_KEY =
+      "bob_conversations_" +
+      BASE_CLIENT_ID;
+
+
+    const ACTIVE_CHAT_KEY =
+      "bob_active_conversation_" +
+      BASE_CLIENT_ID;
+
+
+    let conversations = [];
+
+
+    try{
+
+      conversations =
+        JSON.parse(
+          localStorage.getItem(
+            STORAGE_KEY
+          ) || "[]"
+        );
+
+
+      if(
+        !Array.isArray(
+          conversations
+        )
+      ){
+
+        conversations = [];
+
+      }
+
+    }catch{
+
+      conversations = [];
+
+    }
+
+
+    // Rimuove i vecchi messaggi di attesa rimasti salvati
+    conversations.forEach(conversation => {
+
+      conversation.messages =
+        (conversation.messages || []).filter(
+          message =>
+            !(
+              message.role === "ai" &&
+              (
+                message.text === "⏳ Sto pensando..." ||
+                message.text === "🎨 Sto modificando la foto..."
+              )
+            )
+        );
+
+    });
+
+
+    let activeConversationId =
+      localStorage.getItem(
+        ACTIVE_CHAT_KEY
+      );
+
+
+    function saveConversations(){
+
+      localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify(
+          conversations
+        )
+      );
+
+    }
+
+
+    function createConversation(){
+
+      const conversation = {
+
+        id:
+          "chat_" +
+          Date.now() +
+          "_" +
+          Math.random()
+            .toString(36)
+            .slice(2,8),
+
+        clientId:
+          BASE_CLIENT_ID +
+          "_" +
+          Date.now() +
+          "_" +
+          Math.random()
+            .toString(36)
+            .slice(2,6),
+
+        title:
+          "Nuova chat",
+
+        messages:[],
+
+        createdAt:
+          Date.now(),
+
+        updatedAt:
+          Date.now()
+
+      };
+
+
+      conversations.unshift(
+        conversation
+      );
+
+
+      activeConversationId =
+        conversation.id;
+
+
+      localStorage.setItem(
+        ACTIVE_CHAT_KEY,
+        activeConversationId
+      );
+
+
+      saveConversations();
+
+
+      return conversation;
+
+    }
+
+
+    function getActiveConversation(){
+
+      return conversations.find(
+        conversation =>
+          conversation.id ===
+          activeConversationId
+      );
+
+    }
+
+
+    function ensureConversation(){
+
+      let conversation =
+        getActiveConversation();
+
+
+      if(!conversation){
+
+        conversation =
+          createConversation();
+
+      }
+
+
+      return conversation;
+
+    }
+
+
+    function getActiveClientId(){
+  return BASE_CLIENT_ID;
+}
+
+
+    function saveMessage(
+      role,
+      text,
+      conversationId
+    ){
+
+      const conversation =
+        conversationId
+          ? conversations.find(
+              item => item.id === conversationId
+            )
+          : ensureConversation();
+
+      if(!conversation)
+        return;
+
+
+      conversation.messages.push({
+
+        role:
+          role,
+
+        text:
+          text || "",
+
+        time:
+          Date.now()
+
+      });
+
+
+      if(
+        role === "user" &&
+        conversation.title ===
+          "Nuova chat"
+      ){
+
+        const cleanTitle =
+          String(
+            text || ""
+          )
+          .trim()
+          .replace(
+            /\s+/g,
+            " "
+          );
+
+
+        conversation.title =
+          cleanTitle
+            ? cleanTitle.slice(
+                0,
+                40
+              )
+            : "Nuova chat";
+
+      }
+
+
+      conversation.updatedAt =
+        Date.now();
+
+
+      saveConversations();
+
+
+      renderConversationList();
+
+    }
+
+
+    function loadConversation(
+      id
+    ){
+
+      const conversation =
+        conversations.find(
+          item =>
+            item.id === id
+        );
+
+
+      if(!conversation)
+        return;
+
+
+      activeConversationId =
+        conversation.id;
+
+
+      localStorage.setItem(
+        ACTIVE_CHAT_KEY,
+        activeConversationId
+      );
+
+
+      $("messages").innerHTML =
+        "";
+
+
+      if(
+        conversation.messages.length ===
+        0
+      ){
+
+        add(
+          "ai",
+          "Ciao 👋 Sono Bob. Come posso aiutarti?",
+          false
+        );
+
+      }else{
+
+        conversation.messages.forEach(
+          message => {
+
+            add(
+              message.role,
+              message.text,
+              false
+            );
+
+          }
+        );
+
+      }
+
+
+      renderConversationList();
+
+      closeSideMenu();
+
+      $("input").focus();
+
+    }
+
+
+    function newConversation(){
+
+      createConversation();
+
+
+      $("messages").innerHTML =
+        "";
+
+
+      add(
+        "ai",
+        "Ciao 👋 Sono Bob. Come posso aiutarti?",
+        true
+      );
+
+
+      renderConversationList();
+
+      closeSideMenu();
+
+      $("input").focus();
+
+
+      showToast(
+        "✨ Nuova chat"
+      );
+
+    }
+
+
+    function deleteConversation(
+      event,
+      id
+    ){
+
+      if(event){
+        event.stopPropagation();
+      }
+
+
+      const conversation =
+        conversations.find(
+          item =>
+            item.id === id
+        );
+
+
+      if(!conversation)
+        return;
+
+
+      conversations =
+        conversations.filter(
+          item =>
+            item.id !== id
+        );
+
+
+      if(
+        activeConversationId === id
+      ){
+
+        activeConversationId =
+          null;
+
+
+        localStorage.removeItem(
+          ACTIVE_CHAT_KEY
+        );
+
+
+        $("messages").innerHTML =
+          "";
+
+
+        createConversation();
+
+
+        add(
+          "ai",
+          "Ciao 👋 Sono Bob. Come posso aiutarti?",
+          true
+        );
+
+      }
+
+
+      saveConversations();
+
+      renderConversationList();
+
+
+      showToast(
+        "🗑️ Chat eliminata"
+      );
+
+    }
+
+
+    function renderConversationList(){
+
+      const list =
+        $("conversationList");
+
+
+      if(!list)
+        return;
+
+
+      list.innerHTML =
+        "";
+
+
+      conversations.sort(
+        (a,b) =>
+          (b.updatedAt || 0) -
+          (a.updatedAt || 0)
+      );
+
+
+      if(
+        conversations.length ===
+        0
+      ){
+
+        const empty =
+          document.createElement(
+            "div"
+          );
+
+
+        empty.className =
+          "empty-conversations";
+
+
+        empty.textContent =
+          "Nessuna conversazione";
+
+
+        list.appendChild(
+          empty
+        );
+
+
+        return;
+
+      }
+
+
+      conversations.forEach(
+        conversation => {
+
+          const item =
+            document.createElement(
+              "div"
+            );
+
+
+          item.className =
+            "conversation-item" +
+            (
+              conversation.id ===
+              activeConversationId
+                ? " active"
+                : ""
+            );
+
+
+          item.onclick =
+            () =>
+              loadConversation(
+                conversation.id
+              );
+
+
+          const name =
+            document.createElement(
+              "div"
+            );
+
+
+          name.className =
+            "conversation-name";
+
+
+          name.textContent =
+            conversation.title ||
+            "Nuova chat";
+
+
+          const del =
+            document.createElement(
+              "button"
+            );
+
+
+          del.className =
+            "delete-conversation";
+
+
+          del.type =
+            "button";
+
+
+          del.textContent =
+            "🗑️";
+
+
+          del.title =
+            "Elimina conversazione";
+
+
+          del.setAttribute(
+            "aria-label",
+            "Elimina conversazione"
+          );
+
+
+          del.onclick =
+            event =>
+              deleteConversation(
+                event,
+                conversation.id
+              );
+
+
+          item.appendChild(
+            name
+          );
+
+
+          item.appendChild(
+            del
+          );
+
+
+          list.appendChild(
+            item
+          );
+
+        }
+      );
+
+    }
+
+
+    // =====================================================
+    // MENU
+    // =====================================================
+
+    function toggleSideMenu(){
+
+      const menu =
+        $("sideMenu");
+
+
+      const overlay =
+        $("menuOverlay");
+
+
+      if(!menu || !overlay)
+        return;
+
+
+      menu.classList.toggle(
+        "show"
+      );
+
+
+      overlay.classList.toggle(
+        "show"
+      );
+
+    }
+
+
+    function closeSideMenu(){
+
+      const menu =
+        $("sideMenu");
+
+
+      const overlay =
+        $("menuOverlay");
+
+
+      if(menu){
+
+        menu.classList.remove(
+          "show"
+        );
+
+      }
+
+
+      if(overlay){
+
+        overlay.classList.remove(
+          "show"
+        );
+
+      }
+
+    }
+
+
+    // =====================================================
+    // BOB WORLD - SEZIONI MENU
+    // =====================================================
+
+    function openBobSection(section){
+
+      closeSideMenu();
+
+
+      if(section === "images"){
+
+        showToast(
+          "🖼️ Le mie immagini"
+        );
+
+
+        add(
+          "ai",
+          "🖼️ Le mie immagini\n\nLa galleria delle immagini di Bob sarà disponibile qui."
+        );
+
+
+        return;
+
+      }
+
+
+      if(section === "files"){
+
+        showToast(
+          "📁 I miei file"
+        );
+
+
+        add(
+          "ai",
+          "📁 I miei file\n\nLa gestione dei tuoi file sarà disponibile qui."
+        );
+
+
+        return;
+
+      }
+
+
+      if(section === "videos"){
+
+        showToast(
+          "🎬 I miei video"
+        );
+
+
+        add(
+          "ai",
+          "🎬 I miei video\n\nLa sezione video di Bob sarà disponibile qui."
+        );
+
+
+        return;
+
+      }
+
+
+      if(section === "credits"){
+
+        openCreditsPanel();
+
+
+        return;
+
+      }
+
+
+      if(section === "settings"){
+
+        showToast(
+          "⚙️ Impostazioni"
+        );
+
+
+        add(
+          "ai",
+          "⚙️ Impostazioni\n\nLe impostazioni di Bob saranno disponibili qui."
+        );
+
+
+        return;
+
+      }
+
+    }
+
+
+    // =====================================================
+// BOB CREDITS - BACKEND / SUPABASE
+// =====================================================
+
+let BOB_CREDITS = 0;
+let BOB_CREDITS_USED = 0;
+
+
+// =====================================================
+// CARICA CREDITI REALI DAL BACKEND
+// =====================================================
+
+async function loadBobCredits(){
+
+  try{
+
+    const clientId =
+      getActiveClientId();
+
+    if(!clientId){
+
+      console.error(
+        "CLIENT ID mancante"
+      );
+
+      return 0;
+
+    }
+
+
+    const data =
+      await fetchJsonOrThrow(
+        API + "/credits",
+        {
+
+          method:
+            "POST",
+
+          headers:{
+            "Content-Type":
+              "application/json",
+
+            "Accept":
+              "application/json"
+          },
+
+          body:
+            JSON.stringify({
+
+              client_id:
+                clientId
+
+            })
+
+        }
+      );
+
+
+    const credits =
+      Number(
+        data &&
+        data.credits
+      );
+
+
+    if(
+      !Number.isFinite(
+        credits
+      )
+    ){
+
+      throw new Error(
+        "Saldo crediti non valido"
+      );
+
+    }
+
+
+    BOB_CREDITS =
+      Math.max(
+        0,
+        Math.floor(
+          credits
+        )
+      );
+
+
+    updateCreditsUI();
+
+
+    return BOB_CREDITS;
+
+  }catch(error){
+
+    console.error(
+      "Errore caricamento crediti:",
+      error
+    );
+
+
+    showToast(
+      "⚠️ Impossibile caricare i crediti"
+    );
+
+
+    return null;
+
+  }
+
+}
+
+
+// =====================================================
+// AGGIORNA INTERFACCIA CREDITI
+// =====================================================
+
+function updateCreditsUI(){
+
+  const number =
+    document.getElementById(
+      "creditsNumber"
+    );
+
+
+  const used =
+    document.getElementById(
+      "creditsUsed"
+    );
+
+
+  if(number){
+
+    number.textContent =
+      String(
+        BOB_CREDITS
+      );
+
+  }
+
+
+  if(used){
+
+    used.textContent =
+      String(
+        BOB_CREDITS_USED
+      );
+
+  }
+
+}
+
+
+// =====================================================
+// LEGGI CREDITI ATTUALI
+// =====================================================
+
+function getBobCredits(){
+
+  return Math.max(
+    0,
+    Math.floor(
+      Number(
+        BOB_CREDITS
+      ) || 0
+    )
+  );
+
+}
+
+
+// =====================================================
+// CREDITI UTILIZZATI
+// =====================================================
+
+function getBobCreditsUsed(){
+
+  return Math.max(
+    0,
+    Math.floor(
+      Number(
+        BOB_CREDITS_USED
+      ) || 0
+    )
+  );
+
+}
+
+
+// =====================================================
+// AGGIUNGI CREDITI
+// =====================================================
+// Per ora NON modifica il saldo online.
+// Il saldo online verrà modificato dal backend
+// quando implementeremo acquisti / bonus.
+
+function addBobCredits(
+  amount
+){
+
+  const safeAmount =
+    Math.max(
+      0,
+      Math.floor(
+        Number(
+          amount
+        ) || 0
+      )
+    );
+
+
+  BOB_CREDITS +=
+    safeAmount;
+
+
+  updateCreditsUI();
+
+
+  return BOB_CREDITS;
+
+}
+
+
+// =====================================================
+// CONSUMO CREDITI
+// =====================================================
+// PER ORA solo controllo locale.
+// NON usiamo ancora questo per scalare Supabase.
+// Lo collegheremo al backend nel prossimo passaggio.
+
+function useBobCredits(
+  amount
+){
+
+  const safeAmount =
+    Math.max(
+      0,
+      Math.floor(
+        Number(
+          amount
+        ) || 0
+      )
+    );
+
+
+  const current =
+    getBobCredits();
+
+
+  if(
+    current <
+    safeAmount
+  ){
+
+    showToast(
+      "💎 Crediti insufficienti"
+    );
+
+
+    return false;
+
+  }
+
+
+  BOB_CREDITS =
+    current -
+    safeAmount;
+
+
+  BOB_CREDITS_USED +=
+    safeAmount;
+
+
+  updateCreditsUI();
+
+
+  return true;
+
+}
+// =====================================================
+// CONSUMO CREDITI DAL SERVER
+// =====================================================
+
+async function useBobCreditsServer(amount){
+
+  const safeAmount =
+    Math.max(
+      0,
+      Math.floor(
+        Number(amount) || 0
+      )
+    );
+
+  if(safeAmount <= 0){
+    return false;
+  }
+
+  const clientId =
+    getActiveClientId();
+
+  try{
+
+    const response =
+      await fetch(
+        API + "/credits/use",
+        {
+          method: "POST",
+
+          headers: {
+            "Content-Type":
+              "application/json",
+
+            "Accept":
+              "application/json"
+          },
+
+          body:
+            JSON.stringify({
+              client_id:
+                clientId,
+
+              amount:
+                safeAmount
+            })
+        }
+      );
+
+    const data =
+      await response.json();
+
+    if(!response.ok){
+
+      if(
+        response.status === 402
+      ){
+
+        showToast(
+          "💎 Crediti insufficienti"
+        );
+
+      }else{
+
+        showToast(
+          "⚠️ Errore nel consumo dei crediti"
+        );
+
+      }
+
+      return false;
+    }
+
+    const newBalance =
+      Number(
+        data &&
+        data.credits
+      );
+
+    if(
+      !Number.isFinite(
+        newBalance
+      )
+    ){
+
+      showToast(
+        "⚠️ Saldo non valido"
+      );
+
+      return false;
+    }
+
+    BOB_CREDITS =
+      Math.max(
+        0,
+        Math.floor(
+          newBalance
+        )
+      );
+
+    BOB_CREDITS_USED +=
+      safeAmount;
+
+    updateCreditsUI();
+
+    return true;
+
+  }catch(error){
+
+    console.error(
+      "Errore consumo crediti:",
+      error
+    );
+
+    showToast(
+      "⚠️ Impossibile contattare il server"
+    );
+
+    return false;
+  }
+}
+
+// =====================================================
+// PANNELLO CREDITI
+// =====================================================
+
+async function openCreditsPanel(){
+
+  const old =
+    document.getElementById(
+      "creditsModal"
+    );
+
+
+  if(old){
+
+    old.remove();
+
+  }
+
+
+  // Prima leggiamo il saldo VERO
+  const loaded =
+    await loadBobCredits();
+
+
+  if(
+    loaded === null
+  ){
+
+    return;
+
+  }
+
+
+  const credits =
+    getBobCredits();
+
+
+  const used =
+    getBobCreditsUsed();
+
+
+  const modal =
+    document.createElement(
+      "div"
+    );
+
+
+  modal.className =
+    "credits-modal";
+
+
+  modal.id =
+    "creditsModal";
+
+
+  modal.innerHTML = `
+
+    <div class="credits-box">
+
+      <div class="credits-header">
+
+        <div class="credits-title">
+          💎 I miei crediti
+        </div>
+
+        <button
+          class="credits-close"
+          type="button"
+          onclick="closeCreditsPanel()"
+          aria-label="Chiudi"
+        >
+          ×
+        </button>
+
+      </div>
+
+
+      <div class="credits-balance">
+
+        <div class="credits-balance-label">
+          Crediti disponibili
+        </div>
+
+
+        <div
+          class="credits-number"
+          id="creditsNumber"
+        >
+          ${credits}
+        </div>
+
+
+        <div class="credits-unit">
+          BOB Credits
+        </div>
+
+      </div>
+
+
+      <div class="credits-info">
+
+        <div class="credits-stat">
+
+          <strong id="creditsUsed">
+            ${used}
+          </strong>
+
+          <span>
+            Utilizzati
+          </span>
+
+        </div>
+
+
+        <div class="credits-stat">
+
+          <strong>
+            100
+          </strong>
+
+          <span>
+            Crediti iniziali
+          </span>
+
+        </div>
+
+      </div>
+
+
+      <div class="credits-actions">
+
+        <button
+          class="credits-action"
+          type="button"
+          onclick="showToast('💳 Acquisto crediti: in preparazione')"
+        >
+          💳 Acquista crediti
+        </button>
+
+
+        <button
+          class="credits-action"
+          type="button"
+          onclick="showToast('🤖 I crediti saranno usati per le funzioni AI')"
+        >
+          🤖 Come usare i crediti
+        </button>
+
+      </div>
+
+
+      <div class="credits-note">
+
+  Il saldo viene sincronizzato
+  con il server di ChatAI Bob.
+
+</div>
+
+    </div>
+
+  `;
+
+
+  modal.addEventListener(
+    "click",
+    function(event){
+
+      if(
+        event.target ===
+        modal
+      ){
+
+        closeCreditsPanel();
+
+      }
+
+    }
+  );
+
+
+  document.body.appendChild(
+    modal
+  );
+
+}
+
+
+function closeCreditsPanel(){
+
+  const modal =
+    document.getElementById(
+      "creditsModal"
+    );
+
+
+  if(modal){
+
+    modal.remove();
+
+  }
+
+}
+
+    // =====================================================
+    // TOAST
+    // =====================================================
+
+    let toastTimer;
+
+
+    function showToast(
+      text
+    ){
+
+      const toast =
+        $("toast");
+
+
+      if(!toast)
+        return;
+
+
+      toast.textContent =
+        text;
+
+
+      toast.classList.add(
+        "show"
+      );
+
+
+      clearTimeout(
+        toastTimer
+      );
+
+
+      toastTimer =
+        setTimeout(
+          () => {
+
+            toast.classList.remove(
+              "show"
+            );
+
+          },
+          1800
+        );
+
+    }
+
+
+    // =====================================================
+    // TOOLS
+    // =====================================================
+
+    function toggleTools(){
+
+      const panel =
+        $("toolsPanel");
+
+
+      const plus =
+        $("plusBtn");
+
+
+      if(!panel || !plus)
+        return;
+
+
+      panel.classList.toggle(
+        "show"
+      );
+
+
+      plus.classList.toggle(
+        "active",
+        panel.classList.contains(
+          "show"
+        )
+      );
+
+    }
+
+
+    function closeTools(){
+
+      const panel =
+        $("toolsPanel");
+
+
+      const plus =
+        $("plusBtn");
+
+
+      if(panel){
+
+        panel.classList.remove(
+          "show"
+        );
+
+      }
+
+
+      if(plus){
+
+        plus.classList.remove(
+          "active"
+        );
+
+      }
+
+    }
+
+
+    function focusChatInput(
+      event
+    ){
+
+      if(
+        event &&
+        event.target &&
+        event.target.closest &&
+        event.target.closest(
+          "button"
+        )
+      ){
+
+        return;
+
+      }
+
+
+      const input =
+        $("input");
+
+
+      if(input){
+
+        input.focus();
+
+      }
+
+    }
+
+
+    // =====================================================
+    // CLEAN TEXT
+    // =====================================================
+
+    function cleanText(
+      t
+    ){
+
+      if(!t)
+        return "";
+
+
+      return String(t)
+
+        .replace(
+          /\*\*/g,
+          ""
+        )
+
+        .replace(
+          /\*/g,
+          ""
+        )
+
+        .replace(
+          /#/g,
+          ""
+        )
+
+        .replace(
+          /^\s*[-•]\s+/gm,
+          ""
+        )
+
+        .replace(
+          /^\s*\d+[\.\)]\s+/gm,
+          ""
+        )
+
+        .replace(
+          /\n{3,}/g,
+          "\n\n"
+        )
+
+        .trim();
+
+    }
+
+
+    // =====================================================
+    // VOCE
+    // =====================================================
+
+    let VOICE_ON =
+      true;
+
+
+    function toggleVoice(){
+
+      VOICE_ON =
+        !VOICE_ON;
+
+
+      const voiceButton =
+        $("voiceToggle");
+
+
+      if(voiceButton){
+
+        voiceButton.textContent =
+          VOICE_ON
+            ? "🔊 Voce ON"
+            : "🔇 Voce OFF";
+
+      }
+
+
+      if(!VOICE_ON){
+
+        if(
+          "speechSynthesis"
+          in window
+        ){
+
+          speechSynthesis.cancel();
+
+        }
+
+      }
+
+
+      showToast(
+        VOICE_ON
+          ? "🔊 Voce attivata"
+          : "🔇 Voce disattivata"
+      );
+
+    }
+
+
+    function speak(
+      text
+    ){
+
+      if(!VOICE_ON)
+        return;
+
+
+      if(!text)
+        return;
+
+
+      if(
+        !(
+          "speechSynthesis"
+          in window
+        )
+      )
+        return;
+
+
+      const u =
+        new SpeechSynthesisUtterance(
+          text
+        );
+
+
+      u.lang =
+        "it-IT";
+
+
+      u.rate =
+        1;
+
+
+      speechSynthesis.cancel();
+
+
+      speechSynthesis.speak(
+        u
+      );
+
+    }
+
+
+    // =====================================================
+    // COPIA
+    // =====================================================
+
+    async function copyMessage(
+      text
+    ){
+
+      try{
+
+        if(
+          navigator.clipboard &&
+          navigator.clipboard.writeText
+        ){
+
+          await navigator.clipboard.writeText(
+            text
+          );
+
+        }else{
+
+          const area =
+            document.createElement(
+              "textarea"
+            );
+
+
+          area.value =
+            text;
+
+
+          area.style.position =
+            "fixed";
+
+
+          area.style.opacity =
+            "0";
+
+
+          document.body.appendChild(
+            area
+          );
+
+
+          area.select();
+
+
+          document.execCommand(
+            "copy"
+          );
+
+
+          area.remove();
+
+        }
+
+
+        showToast(
+          "📋 Risposta copiata"
+        );
+
+      }catch{
+
+        showToast(
+          "Impossibile copiare"
+        );
+
+      }
+
+    }
+
+
+    // =====================================================
+    // CONDIVIDI
+    // =====================================================
+
+    async function shareMessage(
+      text
+    ){
+
+      try{
+
+        if(
+          navigator.share
+        ){
+
+          await navigator.share({
+
+            title:
+              "ChatAI Bob",
+
+            text:
+              text
+
+          });
+
+        }else{
+
+          await copyMessage(
+            text
+          );
+
+
+          showToast(
+            "🔗 Testo copiato per la condivisione"
+          );
+
+        }
+
+      }catch(e){
+
+        if(
+          e &&
+          e.name ===
+            "AbortError"
+        ){
+
+          return;
+
+        }
+
+
+        showToast(
+          "Condivisione non disponibile"
+        );
+
+      }
+
+    }
+
+
+    // =====================================================
+    // FEEDBACK
+    // =====================================================
+
+    async function sendFeedback(
+      message,
+      feedback
+    ){
+
+      try{
+
+        await fetch(
+          API +
+          "/feedback",
+          {
+
+            method:
+              "POST",
+
+            headers:{
+              "Content-Type":
+                "application/json"
+            },
+
+            body:
+              JSON.stringify({
+
+                client_id:
+                  getActiveClientId(),
+
+                message:
+                  message,
+
+                feedback:
+                  feedback
+
+              })
+
+          }
+        );
+
+      }catch(error){
+
+        console.error(
+          "Errore feedback:",
+          error
+        );
+
+      }
+
+    }
+
+
+    function setLike(
+      like,
+      dislike,
+      message
+    ){
+
+      like.classList.add(
+        "active"
+      );
+
+
+      dislike.classList.remove(
+        "active"
+      );
+
+
+      showToast(
+        "❤️ Mi piace"
+      );
+
+
+      sendFeedback(
+        message,
+        "like"
+      );
+
+    }
+
+
+    function setDislike(
+      like,
+      dislike,
+      message
+    ){
+
+      dislike.classList.add(
+        "active"
+      );
+
+
+      like.classList.remove(
+        "active"
+      );
+
+
+      showToast(
+        "👎 Feedback ricevuto"
+      );
+
+
+      sendFeedback(
+        message,
+        "dislike"
+      );
+
+    }
+
+
+    // =====================================================
+    // UI MESSAGGI
+    // =====================================================
+
+    function add(
+      role,
+      text,
+      save = true
+    ){
+
+      if(save){
+
+        saveMessage(
+          role,
+          text
+        );
+
+      }
+
+
+      const d =
+        document.createElement(
+          "div"
+        );
+
+
+      d.className =
+        "msg " +
+        role;
+
+
+      const line =
+        document.createElement(
+          "div"
+        );
+
+
+      line.className =
+        "message-line";
+
+
+      if(
+        role === "ai"
+      ){
+
+        const avatar =
+          document.createElement(
+            "div"
+          );
+
+
+        avatar.className =
+          "avatar";
+
+
+        avatar.textContent =
+          "🤖";
+
+
+        line.appendChild(
+          avatar
+        );
+
+      }
+
+
+      const bubble =
+        document.createElement(
+          "div"
+        );
+
+
+      bubble.className =
+        "bubble";
+
+
+      bubble.textContent =
+        text || "";
+
+
+      line.appendChild(
+        bubble
+      );
+
+
+      d.appendChild(
+        line
+      );
+
+
+      if(
+        role === "ai"
+      ){
+
+        const actions =
+          document.createElement(
+            "div"
+          );
+
+
+        actions.className =
+          "message-actions";
+
+
+        const like =
+          document.createElement(
+            "button"
+          );
+
+
+        like.className =
+          "message-action";
+
+
+        like.type =
+          "button";
+
+
+        like.textContent =
+          "❤️ Mi piace";
+
+
+        const dislike =
+          document.createElement(
+            "button"
+          );
+
+
+        dislike.className =
+          "message-action";
+
+
+        dislike.type =
+          "button";
+
+
+        dislike.textContent =
+          "👎 Non mi piace";
+
+
+        const copy =
+          document.createElement(
+            "button"
+          );
+
+
+        copy.className =
+          "message-action";
+
+
+        copy.type =
+          "button";
+
+
+        copy.textContent =
+          "📋 Copia";
+
+
+        const share =
+          document.createElement(
+            "button"
+          );
+
+
+        share.className =
+          "message-action";
+
+
+        share.type =
+          "button";
+
+
+        share.textContent =
+          "🔗 Condividi";
+
+
+        like.onclick =
+          () => {
+
+            setLike(
+              like,
+              dislike,
+              text
+            );
+
+          };
+
+
+        dislike.onclick =
+          () => {
+
+            setDislike(
+              like,
+              dislike,
+              text
+            );
+
+          };
+
+
+        copy.onclick =
+          () => {
+
+            copyMessage(
+              text || ""
+            );
+
+          };
+
+
+        share.onclick =
+          () => {
+
+            shareMessage(
+              text || ""
+            );
+
+          };
+
+
+        actions.appendChild(
+          like
+        );
+
+
+        actions.appendChild(
+          dislike
+        );
+
+
+        actions.appendChild(
+          copy
+        );
+
+
+        actions.appendChild(
+          share
+        );
+
+
+        d.appendChild(
+          actions
+        );
+
+      }
+
+
+      $("messages").appendChild(
+        d
+      );
+
+
+      $("messages").scrollTop =
+        $("messages").scrollHeight;
+
+      return d;
+
+    }
+
+
+    // =====================================================
+    // PULISCI CHAT
+    // =====================================================
+
+    $("clearBtn").onclick =
+      () => {
+
+        const conversation =
+          getActiveConversation();
+
+
+        if(!conversation)
+          return;
+
+
+        conversation.messages =
+          [];
+
+
+        conversation.title =
+          "Nuova chat";
+
+
+        conversation.updatedAt =
+          Date.now();
+
+
+        saveConversations();
+
+
+        $("messages").innerHTML =
+          "";
+
+
+        add(
+          "ai",
+          "Ciao 👋 Sono Bob. Come posso aiutarti?",
+          true
+        );
+
+
+        speak(
+          "Ciao, sono Bob. Come posso aiutarti?"
+        );
+
+
+        renderConversationList();
+
+        closeTools();
+
+
+        showToast(
+          "🗑️ Conversazione pulita"
+        );
+
+      };
+
+
+    // =====================================================
+    // ENTER
+    // =====================================================
+
+    $("input").addEventListener(
+      "keydown",
+      function(event){
+
+        if(
+          event.key === "Enter" &&
+          !event.shiftKey
+        ){
+
+          event.preventDefault();
+
+          sendMessage();
+
+        }
+
+      }
+    );
+
+
+    // =====================================================
+    // BACKEND STATUS
+    // =====================================================
+
+    async function checkBackend(){
+
+      try{
+
+        const r =
+          await fetch(
+            API +
+            "/health",
+            {
+              cache:
+                "no-store"
+            }
+          );
+
+
+        const d =
+          await r
+            .json()
+            .catch(
+              () =>
+                null
+            );
+
+
+        if(
+          d &&
+          d.status ===
+            "ok"
+        ){
+
+          $("status")
+            .textContent =
+            "Online";
+
+        }else{
+
+          $("status")
+            .textContent =
+            "Offline";
+
+        }
+
+      }catch{
+
+        $("status")
+          .textContent =
+          "Offline";
+
+      }
+
+    }
+
+
+   // =====================================================
+// FETCH SICURO
+// =====================================================
+
+async function fetchJsonOrThrow(url, options){
+
+  const res = await fetch(url, options);
+
+  const raw = await res.text();
+
+  let data = null;
+
+  try{
+    data = raw ? JSON.parse(raw) : null;
+  }catch{
+    data = null;
+  }
+
+  if(!res.ok){
+
+    const msg =
+      (
+        data &&
+        (
+          data.detail ||
+          data.error ||
+          data.message
+        )
+      ) ||
+      raw ||
+      ("HTTP " + res.status);
+
+    throw new Error(
+      "HTTP " +
+      res.status +
+      " - " +
+      msg
+    );
+  }
+
+  return data;
+}
+
+
+// =====================================================
+// RICONOSCIMENTO AUTOMATICO IMMAGINI
+// =====================================================
+
+function isImageRequest(text){
+
+  const t =
+    (text || "")
+      .toLowerCase()
+      .trim();
+
+  const action =
+    /\b(crea|creare|genera|generare|disegna|disegnare|fammi|realizza|realizzare)\b/i;
+
+  const image =
+    /\b(foto|fotografia|immagine|immagini|disegno|picture|image|images)\b/i;
+
+  return (
+    action.test(t) &&
+    image.test(t)
+  );
+}
+
+// =====================================================
+// VISUALIZZATORE IMMAGINI
+// =====================================================
+
+function openImageViewer(imageUrl){
+
+  if(!imageUrl)
+    return;
+
+
+  const viewer =
+    document.createElement(
+      "div"
+    );
+
+  viewer.style.position =
+    "fixed";
+
+  viewer.style.left =
+    "0";
+
+  viewer.style.top =
+    "0";
+
+  viewer.style.width =
+    "100%";
+
+  viewer.style.height =
+    "100%";
+
+  viewer.style.background =
+    "rgba(0,0,0,.95)";
+
+  viewer.style.zIndex =
+    "999999";
+
+  viewer.style.display =
+    "flex";
+
+  viewer.style.alignItems =
+    "center";
+
+  viewer.style.justifyContent =
+    "center";
+
+  viewer.style.padding =
+    "20px";
+
+  viewer.style.boxSizing =
+    "border-box";
+
+  viewer.style.cursor =
+    "pointer";
+
+  viewer.style.touchAction =
+    "manipulation";
+
+
+  const bigImage =
+    document.createElement(
+      "img"
+    );
+
+  bigImage.src =
+    imageUrl;
+
+  bigImage.alt =
+    "Immagine ingrandita";
+
+  bigImage.style.maxWidth =
+    "100%";
+
+  bigImage.style.maxHeight =
+    "100%";
+
+  bigImage.style.width =
+    "auto";
+
+  bigImage.style.height =
+    "auto";
+
+  bigImage.style.objectFit =
+    "contain";
+
+  bigImage.style.borderRadius =
+    "10px";
+
+  bigImage.style.pointerEvents =
+    "none";
+
+
+  viewer.appendChild(
+    bigImage
+  );
+
+
+  viewer.addEventListener(
+    "click",
+    function(){
+
+      viewer.remove();
+
+    }
+  );
+
+
+  document.body.appendChild(
+    viewer
+  );
+
+}
+// =====================================================
+// CHAT
+// =====================================================
+
+// =====================================================
+// FOTO: DOMANDA (analisi) O MODIFICA?
+// =====================================================
+
+function isEditRequest(text){
+
+  return /(^|\s)(togli|rimuovi|elimina|cancella|cambia|modifica|sostituisci|aggiungi|metti|mettimi|trasforma|trasformami|rendi|rendimi|fammi|migliora|colora|ritaglia|remove|change|add|make|edit)(\s|$|[.,!?])/i
+    .test(text || "");
+
+}
+
+
+async function analyzePhoto(question){
+
+  const input =
+    $("input");
+
+  const file =
+    window.bobSelectedPhoto;
+
+  input.value = "";
+
+  add("user", question);
+
+  const chatId =
+    activeConversationId;
+
+  const typing =
+    add("ai", "🔍 Sto guardando la foto...", false);
+
+  BOB_BUSY = true;
+
+  $("sendBtn").disabled = true;
+
+  let reply;
+
+  try{
+
+    const form =
+      new FormData();
+
+    form.append("file", file);
+    form.append("question", question);
+    form.append("client_id", getActiveClientId());
+
+    const data =
+      await fetchJsonOrThrow(
+        API + "/analyze_photo",
+        {
+          method: "POST",
+          body: form
+        }
+      );
+
+    reply = data.text;
+
+    window.bobSelectedPhoto = null;
+    window.bobSelectedPhotoUrl = null;
+    input.placeholder = "Scrivi un messaggio...";
+
+  }catch(error){
+
+    console.error("Errore analisi foto:", error);
+
+    // La foto resta selezionata: si puo' riprovare.
+    reply =
+      "❌ " + (error.message || "Analisi non riuscita.");
+
+  }finally{
+
+    BOB_BUSY = false;
+
+    $("sendBtn").disabled = false;
+
+  }
+
+  typing.remove();
+
+  if(chatId === activeConversationId){
+
+    add("ai", reply);
+
+  }else{
+
+    saveMessage("ai", reply, chatId);
+
+  }
+
+  await loadBobCredits();
+
+}
+
+
+// true mentre Bob sta lavorando: evita doppi invii e doppi crediti
+let BOB_BUSY = false;
+
+
+async function sendMessage(){
+
+  if(BOB_BUSY){
+    showToast("⏳ Aspetta la risposta di Bob");
+    return;
+  }
+
+  const input =
+    $("input");
+
+  if(!input)
+    return;
+
+  const text =
+    input.value.trim();
+
+  if(!text)
+    return;
+
+
+  // ===================================================
+  // FOTO DA MODIFICARE
+  // ===================================================
+
+  if(window.bobSelectedPhoto && !isEditRequest(text)){
+
+    await analyzePhoto(text);
+
+    return;
+
+  }
+
+
+  if(window.bobSelectedPhoto){
+
+    const file =
+      window.bobSelectedPhoto;
+
+    input.value = "";
+
+    add(
+      "user",
+      text
+    );
+
+    const typing =
+      add(
+        "ai",
+        "🎨 Sto modificando la foto...",
+        false
+      );
+
+    BOB_BUSY =
+      true;
+
+    $("sendBtn").disabled =
+      true;
+
+    try{
+
+      const form =
+        new FormData();
+
+      form.append(
+        "file",
+        file
+      );
+
+      form.append(
+        "prompt",
+        text
+      );
+
+      form.append(
+        "client_id",
+        getActiveClientId()
+      );
+
+      const response =
+  await fetch(
+    API + "/edit_image",
+    {
+      method: "POST",
+      body: form
+    }
+  );
+
+
+      if(!response.ok){
+
+        let errorMessage =
+          "Modifica immagine non riuscita.";
+
+        try{
+
+          const errorData =
+            await response.json();
+
+          if(
+            errorData &&
+            errorData.detail
+          ){
+
+            errorMessage =
+              errorData.detail;
+
+          }
+
+        }catch(error){}
+
+        throw new Error(
+          errorMessage
+        );
+
+      }
+
+
+      const blob =
+        await response.blob();
+
+
+      if(
+        !blob ||
+        blob.size <= 0
+      ){
+
+        throw new Error(
+          "Immagine vuota ricevuta dal server."
+        );
+
+      }
+
+
+      const imageUrl =
+        URL.createObjectURL(
+          blob
+        );
+
+
+      if(
+        typing &&
+        typing.remove
+      ){
+
+        typing.remove();
+
+      }
+
+
+      const wrapper =
+        document.createElement(
+          "div"
+        );
+
+      wrapper.className =
+        "msg ai";
+
+
+      const line =
+        document.createElement(
+          "div"
+        );
+
+      line.className =
+        "message-line";
+
+
+      const avatar =
+        document.createElement(
+          "div"
+        );
+
+      avatar.className =
+        "avatar";
+
+      avatar.textContent =
+        "🤖";
+
+
+      const content =
+        document.createElement(
+          "div"
+        );
+
+      content.style.maxWidth =
+        "82%";
+
+
+      const label =
+        document.createElement(
+          "div"
+        );
+
+      label.className =
+        "bubble";
+
+      label.textContent =
+        "🎨 Foto modificata";
+
+
+      const img =
+        document.createElement(
+          "img"
+        );
+
+      img.src =
+        imageUrl;
+
+      img.alt =
+        "Foto modificata da Bob";
+
+      img.style.display =
+        "block";
+
+      img.style.width =
+        "100%";
+
+      img.style.maxWidth =
+        "620px";
+
+      img.style.marginTop =
+        "8px";
+
+      img.style.borderRadius =
+        "16px";
+
+      img.style.cursor =
+        "pointer";
+
+      img.style.pointerEvents =
+        "auto";
+
+      img.style.touchAction =
+        "manipulation";
+
+
+      img.addEventListener(
+        "click",
+        function(){
+
+          openImageViewer(
+            imageUrl
+          );
+
+        }
+      );
+
+
+      content.appendChild(
+        label
+      );
+
+      content.appendChild(
+        img
+      );
+
+
+      line.appendChild(
+        avatar
+      );
+
+      line.appendChild(
+        content
+      );
+
+
+      wrapper.appendChild(
+        line
+      );
+
+
+      $("messages").appendChild(
+        wrapper
+      );
+
+
+      $("messages").scrollTop =
+        $("messages").scrollHeight;
+
+
+      window.bobSelectedPhoto =
+        null;
+
+      window.bobSelectedPhotoUrl =
+        null;
+
+      input.placeholder =
+        "Scrivi un messaggio...";
+
+
+      await loadBobCredits();
+
+
+    }catch(error){
+
+      if(
+        typing &&
+        typing.remove
+      ){
+
+        typing.remove();
+
+      }
+
+
+      window.bobSelectedPhoto =
+        null;
+
+      window.bobSelectedPhotoUrl =
+        null;
+
+      input.placeholder =
+        "Scrivi un messaggio...";
+
+
+      console.error(
+        "Errore modifica foto:",
+        error
+      );
+
+
+      add(
+        "ai",
+        "❌ " +
+        (
+          error &&
+          error.message
+            ? error.message
+            : "Modifica immagine non riuscita."
+        )
+      );
+
+
+    }finally{
+
+      BOB_BUSY =
+        false;
+
+      $("sendBtn").disabled =
+        false;
+
+      input.focus();
+
+    }
+
+    return;
+
+  }
+
+
+  // ===================================================
+  // RICHIESTA IMMAGINE
+  // ===================================================
+
+  if(
+    isImageRequest(
+      text
+    )
+  ){
+
+    input.value =
+      text;
+
+    await generateImage();
+
+    return;
+
+  }
+
+
+  // ===================================================
+  // CHAT NORMALE
+  // ===================================================
+
+  ensureConversation();
+
+  input.value = "";
+
+  add(
+    "user",
+    text
+  );
+
+
+  const typing =
+    add(
+      "ai",
+      "⏳ Sto pensando...",
+      false
+    );
+
+  const chatId =
+    activeConversationId;
+
+  BOB_BUSY =
+    true;
+
+
+  $("sendBtn").disabled =
+    true;
+
+
+  try{
+
+    const data =
+      await fetchJsonOrThrow(
+        API + "/chat",
+        {
+          method:
+            "POST",
+
+          headers:{
+            "Content-Type":
+              "application/json",
+
+            "Accept":
+              "application/json"
+          },
+
+          body:
+            JSON.stringify({
+
+              message:
+                text,
+
+              client_id:
+                getActiveClientId()
+
+            })
+
+        }
+      );
+
+
+    if(
+      typing &&
+      typing.remove
+    ){
+
+      typing.remove();
+
+    }
+
+
+    const reply =
+      data.reply ||
+      data.response ||
+      data.message ||
+      data.text ||
+      "Non ho ricevuto una risposta.";
+
+
+    if(chatId === activeConversationId){
+
+      add(
+        "ai",
+        reply,
+        true
+      );
+
+    }else{
+
+      saveMessage(
+        "ai",
+        reply,
+        chatId
+      );
+
+    }
+
+
+    await loadBobCredits();
+
+
+    if(
+      typeof speak ===
+      "function"
+    ){
+
+      speak(
+        reply
+      );
+
+    }
+
+
+  }catch(error){
+
+    if(
+      typing &&
+      typing.remove
+    ){
+
+      typing.remove();
+
+    }
+
+
+    console.error(
+      "Errore chat:",
+      error
+    );
+
+
+    const errorText =
+      "❌ " +
+      (
+        error &&
+        error.message
+          ? error.message
+          : "Errore di connessione."
+      );
+
+
+    if(chatId === activeConversationId){
+
+      add(
+        "ai",
+        errorText
+      );
+
+    }else{
+
+      saveMessage(
+        "ai",
+        errorText,
+        chatId
+      );
+
+    }
+
+
+  }finally{
+
+    BOB_BUSY =
+      false;
+
+    $("sendBtn").disabled =
+      false;
+
+    input.focus();
+
+  }
+
+}
+
+
+// =====================================================
+// MICROFONO
+// =====================================================
+
+function startMic(){
+
+  const SpeechRecognition =
+    window.SpeechRecognition ||
+    window.webkitSpeechRecognition;
+
+
+  if(!SpeechRecognition){
+
+    alert(
+      "Il microfono non è supportato su questo browser"
+    );
+
+    return;
+
+  }
+
+
+  const recognition =
+    new SpeechRecognition();
+
+
+  recognition.lang =
+    "it-IT";
+
+  recognition.interimResults =
+    false;
+
+  recognition.continuous =
+    false;
+
+
+  const mic =
+    $("micBtn");
+
+
+  mic.textContent =
+    "🔴";
+
+
+  recognition.onresult =
+    function(event){
+
+      const t =
+        event
+          .results[0][0]
+          .transcript;
+
+
+      $("input").value =
+        t;
+
+
+      sendMessage();
+
+    };
+
+
+  recognition.onerror =
+    function(){
+
+      mic.textContent =
+        "🎤";
+
+    };
+
+
+  recognition.onend =
+    function(){
+
+      mic.textContent =
+        "🎤";
+
+    };
+
+
+  try{
+
+    recognition.start();
+
+  }catch{
+
+    mic.textContent =
+      "🎤";
+
+  }
+
+}
+
+    // =====================================================
+    // FOTO
+    // =====================================================
+
+    $("photo").addEventListener(
+      "change",
+      () => {
+
+        const file =
+          $("photo").files &&
+          $("photo").files[0];
+
+
+        if(file){
+
+          sendPhoto();
+
+        }
+
+      }
+    );
+
+
+    function openPhotoPicker(){
+
+      const fileInput =
+        $("photo");
+
+
+      if(!fileInput)
+        return;
+
+
+      closeTools();
+
+
+      fileInput.click();
+
+    }
+
+
+     async function sendPhoto(){
+
+  const fileInput = $("photo");
+
+  const file =
+    fileInput &&
+    fileInput.files &&
+    fileInput.files[0];
+
+  if(!file){
+
+    add(
+      "ai",
+      "📸 Seleziona prima una foto dalla galleria."
+    );
+
+    return;
+  }
+
+  const btn = $("photoBtn");
+
+  if(btn){
+    btn.disabled = true;
+  }
+
+  try{
+
+    const imageUrl =
+      URL.createObjectURL(file);
+
+    add(
+      "user",
+      "📷 Foto caricata"
+    );
+
+    window.bobSelectedPhoto = file;
+    window.bobSelectedPhotoUrl = imageUrl;
+
+
+    // =================================================
+    // MESSAGGIO MODIFICA FOTO
+    // =================================================
+
+    const wrapper =
+      document.createElement("div");
+
+    wrapper.className =
+      "msg ai";
+
+
+    const line =
+      document.createElement("div");
+
+    line.className =
+      "message-line";
+
+
+    const avatar =
+      document.createElement("div");
+
+    avatar.className =
+      "avatar";
+
+    avatar.textContent =
+      "🤖";
+
+
+    const content =
+      document.createElement("div");
+
+    content.style.maxWidth =
+      "82%";
+
+
+    const bubble =
+      document.createElement("div");
+
+    bubble.className =
+      "bubble";
+
+    bubble.textContent =
+      "📸 Foto ricevuta. Fammi una domanda sulla foto, oppure scrivi cosa vuoi modificare.\n\n" +
+      "Esempio: \"Togli lo sfondo e mettimi sulla spiaggia\".";
+
+
+    // =================================================
+    // PULSANTE ANNULLA
+    // =================================================
+
+    const cancelBtn =
+      document.createElement("button");
+
+    cancelBtn.type =
+      "button";
+
+    cancelBtn.textContent =
+      "❌ Annulla modifica";
+
+    cancelBtn.style.display =
+      "block";
+
+    cancelBtn.style.marginTop =
+      "10px";
+
+    cancelBtn.style.padding =
+      "9px 14px";
+
+    cancelBtn.style.borderRadius =
+      "10px";
+
+    cancelBtn.style.border =
+      "1px solid rgba(255,255,255,.15)";
+
+    cancelBtn.style.background =
+      "rgba(255,255,255,.08)";
+
+    cancelBtn.style.color =
+      "#fff";
+
+    cancelBtn.style.cursor =
+      "pointer";
+
+    cancelBtn.style.touchAction =
+      "manipulation";
+
+
+    cancelBtn.addEventListener(
+      "click",
+      function(){
+
+        window.bobSelectedPhoto =
+          null;
+
+        window.bobSelectedPhotoUrl =
+          null;
+
+
+        const input =
+          $("input");
+
+        if(input){
+
+          input.placeholder =
+            "Scrivi un messaggio...";
+
+          input.focus();
+
+        }
+
+
+        wrapper.remove();
+
+
+        showToast(
+          "📷 Modifica foto annullata"
+        );
+
+      }
+    );
+
+
+    content.appendChild(
+      bubble
+    );
+
+    content.appendChild(
+      cancelBtn
+    );
+
+
+    line.appendChild(
+      avatar
+    );
+
+    line.appendChild(
+      content
+    );
+
+
+    wrapper.appendChild(
+      line
+    );
+
+
+    $("messages").appendChild(
+      wrapper
+    );
+
+
+    $("messages").scrollTop =
+      $("messages").scrollHeight;
+
+
+    const input =
+      $("input");
+
+    if(input){
+
+      input.placeholder =
+        "Chiedi o modifica la foto...";
+
+      input.focus();
+
+    }
+
+  }catch(error){
+
+    console.error(
+      "Errore caricamento foto:",
+      error
+    );
+
+    add(
+      "ai",
+      "❌ Errore durante il caricamento della foto."
+    );
+
+  }finally{
+
+    if(fileInput){
+      fileInput.value = "";
+    }
+
+    if(btn){
+      btn.disabled = false;
+    }
+
+  }
+
+}
+// =====================================================
+// GENERAZIONE IMMAGINI
+// =====================================================
+
+
+async function generateImage(){
+
+  if(BOB_BUSY){
+    showToast("⏳ Aspetta la risposta di Bob");
+    return;
+  }
+
+  const input =
+    $("input");
+
+  if(!input)
+    return;
+
+  const prompt =
+    input.value.trim();
+
+  if(!prompt){
+
+    showToast(
+      "🖼️ Scrivi prima cosa vuoi creare"
+    );
+
+    input.focus();
+
+    return;
+
+  }
+
+
+  const btn =
+    $("imageBtn");
+
+  if(btn){
+    btn.disabled = true;
+  }
+
+
+  BOB_BUSY = true;
+
+  closeTools();
+
+  input.value = "";
+
+
+  add(
+    "user",
+    "🖼️ " + prompt
+  );
+
+
+  const typing =
+    document.createElement(
+      "div"
+    );
+
+  typing.className =
+    "msg ai";
+
+
+  const typingLine =
+    document.createElement(
+      "div"
+    );
+
+  typingLine.className =
+    "message-line";
+
+
+  const avatar =
+    document.createElement(
+      "div"
+    );
+
+  avatar.className =
+    "avatar";
+
+  avatar.textContent =
+    "🤖";
+
+
+  const bubble =
+    document.createElement(
+      "div"
+    );
+
+  bubble.className =
+    "bubble";
+
+  bubble.innerHTML =
+    `
+      <div class="typing">
+        <span></span>
+        <span></span>
+        <span></span>
+      </div>
+    `;
+
+
+  typingLine.appendChild(
+    avatar
+  );
+
+  typingLine.appendChild(
+    bubble
+  );
+
+  typing.appendChild(
+    typingLine
+  );
+
+
+  $("messages").appendChild(
+    typing
+  );
+
+
+  $("messages").scrollTop =
+    $("messages").scrollHeight;
+
+
+  const form =
+    new FormData();
+
+
+  form.append(
+    "prompt",
+    prompt
+  );
+
+
+  form.append(
+    "client_id",
+    getActiveClientId()
+  );
+
+
+  try{
+
+    const response =
+      await fetch(
+        API +
+        "/generate_image",
+        {
+          method:
+            "POST",
+
+          body:
+            form
+        }
+      );
+
+
+    if(!response.ok){
+
+      let errorMessage =
+        "Generazione immagine non riuscita.";
+
+
+      try{
+
+        const errorData =
+          await response.json();
+
+
+        if(
+          errorData &&
+          errorData.detail
+        ){
+
+          errorMessage =
+            errorData.detail;
+
+        }
+
+      }catch{
+
+        // Nessun JSON disponibile
+
+      }
+
+
+      if(
+        response.status === 402
+      ){
+
+        errorMessage =
+          "💎 Crediti insufficienti per creare l'immagine.";
+
+      }
+
+
+      throw new Error(
+        errorMessage
+      );
+
+    }
+
+
+    const blob =
+      await response.blob();
+
+
+    if(
+      !blob ||
+      blob.size <= 0
+    ){
+
+      throw new Error(
+        "Immagine vuota ricevuta dal server."
+      );
+
+    }
+
+
+    const imageUrl =
+      URL.createObjectURL(
+        blob
+      );
+
+
+    typing.remove();
+
+
+    // -----------------------------------------------------
+    // MOSTRA IMMAGINE
+    // -----------------------------------------------------
+
+    const d =
+      document.createElement(
+        "div"
+      );
+
+    d.className =
+      "msg ai";
+
+
+    const line =
+      document.createElement(
+        "div"
+      );
+
+    line.className =
+      "message-line";
+
+
+    const avatar2 =
+      document.createElement(
+        "div"
+      );
+
+    avatar2.className =
+      "avatar";
+
+    avatar2.textContent =
+      "🤖";
+
+
+    const content =
+      document.createElement(
+        "div"
+      );
+
+    content.style.maxWidth =
+      "82%";
+
+
+    const image =
+      document.createElement(
+        "img"
+      );
+
+    image.src =
+      imageUrl;
+
+    image.alt =
+      "Immagine generata da ChatAI Bob";
+
+    image.style.display =
+      "block";
+
+    image.style.width =
+      "100%";
+
+    image.style.maxWidth =
+      "620px";
+
+    image.style.borderRadius =
+      "16px";
+
+    image.style.border =
+      "1px solid rgba(255,255,255,.08)";
+
+    image.style.boxShadow =
+      "0 8px 25px rgba(0,0,0,.25)";
+image.style.cursor = "pointer";
+image.style.pointerEvents = "auto";
+image.style.touchAction = "manipulation";
+
+image.setAttribute(
+  "role",
+  "button"
+);
+
+image.setAttribute(
+  "tabindex",
+  "0"
+);
+
+image.addEventListener(
+  "click",
+  function(){
+
+    openImageViewer(imageUrl);
+
+  }
+);
+    content.appendChild(
+      image
+    );
+
+
+    line.appendChild(
+      avatar2
+    );
+
+    line.appendChild(
+      content
+    );
+
+
+    d.appendChild(
+      line
+    );
+
+
+    $("messages").appendChild(
+      d
+    );
+
+
+    $("messages").scrollTop =
+      $("messages").scrollHeight;
+
+
+    // -----------------------------------------------------
+    // AGGIORNA SALDO REALE
+    // -----------------------------------------------------
+
+    await loadBobCredits();
+
+
+    showToast(
+      "🖼️ Immagine creata • -15 💎"
+    );
+
+
+  }catch(error){
+
+    if(typing){
+      typing.remove();
+    }
+
+
+    console.error(
+      "Errore generazione immagine:",
+      error
+    );
+
+
+    add(
+      "ai",
+      "🖼️ " +
+      (
+        error &&
+        error.message
+          ? error.message
+          : "Impossibile generare l'immagine."
+      )
+    );
+
+
+  }finally{
+
+    BOB_BUSY = false;
+
+    if(btn){
+      btn.disabled = false;
+    }
+
+  }
+
+}
+
+    // =====================================================
+// START
+// =====================================================
+
+function startChat(){
+
+  if(activeConversationId){
+
+    const conversation =
+      getActiveConversation();
+
+    if(conversation){
+
+      loadConversation(
+        conversation.id
+      );
+
+    }else{
+
+      createConversation();
+
+      add(
+        "ai",
+        "Ciao 👋 Sono Bob. Come posso aiutarti oggi?",
+        true
+      );
+
+    }
+
+  }else{
+
+    createConversation();
+
+    add(
+      "ai",
+      "Ciao 👋 Sono Bob. Come posso aiutarti oggi?",
+      true
+    );
+
+  }
+
+
+  renderConversationList();
+
+  checkBackend();
+
+  loadBobCredits();
+
+  setInterval(
+    checkBackend,
+    30000
+  );
+
+}
+
+
+startChat();
+
+</script>
+
+</body>
+
+</html>
