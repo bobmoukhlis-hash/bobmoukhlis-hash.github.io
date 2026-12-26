@@ -4392,6 +4392,99 @@ function openImageViewer(imageUrl){
 // CHAT
 // =====================================================
 
+// =====================================================
+// FOTO: DOMANDA (analisi) O MODIFICA?
+// =====================================================
+
+function isEditRequest(text){
+
+  return /(^|\s)(togli|rimuovi|elimina|cancella|cambia|modifica|sostituisci|aggiungi|metti|mettimi|trasforma|trasformami|rendi|rendimi|fammi|migliora|colora|ritaglia|remove|change|add|make|edit)(\s|$|[.,!?])/i
+    .test(text || "");
+
+}
+
+
+async function analyzePhoto(question){
+
+  const input =
+    $("input");
+
+  const file =
+    window.bobSelectedPhoto;
+
+  input.value = "";
+
+  add("user", question);
+
+  const chatId =
+    activeConversationId;
+
+  const typing =
+    add("ai", "🔍 Sto guardando la foto...", false);
+
+  BOB_BUSY = true;
+
+  $("sendBtn").disabled = true;
+
+  let reply;
+
+  try{
+
+    const form =
+      new FormData();
+
+    form.append("file", file);
+    form.append("question", question);
+    form.append("client_id", getActiveClientId());
+
+    const data =
+      await fetchJsonOrThrow(
+        API + "/analyze_photo",
+        {
+          method: "POST",
+          body: form
+        }
+      );
+
+    reply = data.text;
+
+    window.bobSelectedPhoto = null;
+    window.bobSelectedPhotoUrl = null;
+    input.placeholder = "Scrivi un messaggio...";
+
+  }catch(error){
+
+    console.error("Errore analisi foto:", error);
+
+    // La foto resta selezionata: si puo' riprovare.
+    reply =
+      "❌ " + (error.message || "Analisi non riuscita.");
+
+  }finally{
+
+    BOB_BUSY = false;
+
+    $("sendBtn").disabled = false;
+
+  }
+
+  typing.remove();
+
+  if(chatId === activeConversationId){
+
+    add("ai", reply);
+
+  }else{
+
+    saveMessage("ai", reply, chatId);
+
+  }
+
+  await loadBobCredits();
+
+}
+
+
 // true mentre Bob sta lavorando: evita doppi invii e doppi crediti
 let BOB_BUSY = false;
 
@@ -4419,6 +4512,15 @@ async function sendMessage(){
   // ===================================================
   // FOTO DA MODIFICARE
   // ===================================================
+
+  if(window.bobSelectedPhoto && !isEditRequest(text)){
+
+    await analyzePhoto(text);
+
+    return;
+
+  }
+
 
   if(window.bobSelectedPhoto){
 
@@ -5149,7 +5251,7 @@ function startMic(){
       "bubble";
 
     bubble.textContent =
-      "📸 Foto ricevuta. Ora scrivi cosa vuoi modificare.\n\n" +
+      "📸 Foto ricevuta. Fammi una domanda sulla foto, oppure scrivi cosa vuoi modificare.\n\n" +
       "Esempio: \"Togli lo sfondo e mettimi sulla spiaggia\".";
 
 
@@ -5267,7 +5369,7 @@ function startMic(){
     if(input){
 
       input.placeholder =
-        "Cosa vuoi modificare nella foto?";
+        "Chiedi o modifica la foto...";
 
       input.focus();
 
