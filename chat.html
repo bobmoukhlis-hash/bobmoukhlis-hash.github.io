@@ -5293,7 +5293,7 @@ async function sendMessage(){
 
     add("user", text);
 
-    showCall(contactName);
+    showCall(contactName, /\b(chiam|telefon)/i.test(text));
 
     return;
 
@@ -6437,7 +6437,7 @@ function runVoiceCommand(text){
 
   if(name){
     add("user", text);
-    showCall(name);
+    showCall(name, /\b(chiam|telefon)/i.test(text));
     return;
   }
 
@@ -6556,7 +6556,7 @@ function saveContact(name, number){
 
 
 // Il telefono chiede sempre di toccare il tasto per chiamare.
-function showCall(name){
+function showCall(name, dial){
 
   const isNumber = /^\+?\d{3,}$/.test(name);
 
@@ -6605,8 +6605,11 @@ function showCall(name){
 
     const value = prompt("Numero di telefono di " + name + ":");
 
-    if(value && saveContact(name, value))
+    if(value && saveContact(name, value)){
       ready();
+      if(dial)
+        window.location.href = "tel:" + loadContacts()[name.toLowerCase()];
+    }
 
   };
 
@@ -6650,8 +6653,11 @@ function showCall(name){
   node.appendChild(box);
   $("messages").scrollTop = $("messages").scrollHeight;
 
-  if(number && !/; wv\)/.test(navigator.userAgent))
-    window.location.href = "tel:" + number;
+  // "chiama ..." apre subito il telefono: resta solo il tasto verde
+  if(number && dial)
+    setTimeout(() => {
+      window.location.href = "tel:" + number;
+    }, 600);
 
 }
 
