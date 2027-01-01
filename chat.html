@@ -6308,6 +6308,15 @@ let awakeUntil = 0;
 const CONTACTS_KEY = "bob_contacts";
 
 
+// se "Ciao Bob" era acceso, riparte da solo quando si apre l'app
+window.addEventListener("load", () => {
+  setTimeout(() => {
+    if(localStorage.getItem("bob_hands_free") === "1" && !HANDS_FREE)
+      toggleHandsFree();
+  }, 1000);
+});
+
+
 function toggleHandsFree(){
 
   if(HANDS_FREE){
@@ -6321,6 +6330,7 @@ function toggleHandsFree(){
   }
 
   HANDS_FREE = true;
+  localStorage.setItem("bob_hands_free", "1");
   $("handsFreeBtn").textContent = "🎙️ Ciao Bob ON";
   closeTools();
   showToast("🎙️ Di' \"Ciao Bob\"");
@@ -6333,6 +6343,7 @@ function stopHandsFree(){
 
   HANDS_FREE = false;
   awakeUntil = 0;
+  localStorage.removeItem("bob_hands_free");
   $("handsFreeBtn").textContent = "🎙️ Ciao Bob OFF";
   $("micBtn").textContent = "🎤";
 
@@ -6651,6 +6662,7 @@ function showCall(name, dial){
         }catch(error){
 
           console.error("Rubrica:", error);
+          alert("La rubrica non si apre (" + (error && error.name) + "). Usa Scrivi il numero.");
 
         }
 
@@ -6666,10 +6678,9 @@ function showCall(name, dial){
   $("messages").scrollTop = $("messages").scrollHeight;
 
   // "chiama ..." apre subito il telefono: resta solo il tasto verde
+  // subito, senza attesa: l'app puo bloccare l'apertura se passa tempo dal tocco
   if(number && dial)
-    setTimeout(() => {
-      window.location.href = "tel:" + number;
-    }, 600);
+    window.location.href = "tel:" + number;
 
 }
 
