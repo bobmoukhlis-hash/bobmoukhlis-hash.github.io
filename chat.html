@@ -5282,6 +5282,25 @@ async function sendMessage(){
 
 
   // ===================================================
+  // TELEFONATA
+  // ===================================================
+
+  const contactName = callName(text);
+
+  if(contactName){
+
+    input.value = "";
+
+    add("user", text);
+
+    showCall(contactName);
+
+    return;
+
+  }
+
+
+  // ===================================================
   // RICHIESTA IMMAGINE
   // ===================================================
 
@@ -6414,12 +6433,11 @@ function handleVoice(heard){
 
 function runVoiceCommand(text){
 
-  const call =
-    text.match(/^(?:puoi |per favore )?(?:telefona(?:re)?|chiama(?:re|mi)?)\s+(?:al |alla |a |ad )?(.+?)[.!?]*$/i);
+  const name = callName(text);
 
-  if(call){
+  if(name){
     add("user", text);
-    showCall(call[1].trim());
+    showCall(name);
     return;
   }
 
@@ -6439,6 +6457,54 @@ function runVoiceCommand(text){
 
 
 // ---------------- TELEFONO ----------------
+
+// Restituisce il nome da chiamare, oppure null se non e' una chiamata.
+// "chiamami Pino" vuol dire "il mio nome e' Pino": resta in chat.
+function callName(text){
+
+  const t =
+    (text || "").trim().replace(/[.!?]+$/, "");
+
+  let match =
+    t.match(/^(?:(?:ciao |ehi )?bob[ ,]+)?(?:puoi |potresti |per favore |vorrei che )?(?:telefona(?:re)?|chiama(?:re)?|chiami)\s+(.+)$/i);
+
+  // "cerca in rubrica il nome di Marco e chiama"
+  if(/rubrica/i.test(t) && /\b(chiam|telefon)/i.test(t)){
+
+    // prima "nome di X", poi "numero di X", poi "cerca X" / "chiama X"
+    match = null;
+
+    for(const words of ["nome(?: di)?", "numero di", "cerca|chiama", "rubrica"]){
+
+      match = match || t.match(new RegExp(
+        "\\b(?:" + words + ")\\s+" +
+        "(?!(?:in|nella|rubrica|il|lo|su|e|bob)\\b)" +
+        "([a-zà-ù']{2,}(?: (?!(?:e|in|nella|dalla)\\b)[a-zà-ù']+)?)", "i"
+      ));
+
+    }
+
+  }
+
+  if(!match)
+    return null;
+
+  const name =
+    match[1]
+      .replace(/^(?:il numero (?:di|del|della) |al |alla |a |ad |il |la )/i, "")
+      .trim();
+
+  // frasi lunghe o di programmazione vanno in chat
+  if(
+    !name ||
+    name.split(/\s+/).length > 3 ||
+    /\b(funzione|api|metodo|codice|server|script|classe|me|mi)\b/i.test(name)
+  )
+    return null;
+
+  return name.charAt(0).toUpperCase() + name.slice(1);
+
+}
 
 function loadContacts(){
 
@@ -6535,8 +6601,10 @@ function showCall(name){
           const tel =
             picked[0] && picked[0].tel && picked[0].tel[0];
 
-          if(tel && saveContact(name, tel))
+          if(tel && saveContact(name, tel)){
             ready();
+            window.location.href = "tel:" + loadContacts()[name.toLowerCase()];
+          }
 
         }catch(error){
 
@@ -6554,6 +6622,9 @@ function showCall(name){
 
   node.appendChild(box);
   $("messages").scrollTop = $("messages").scrollHeight;
+
+  if(number && !/; wv\)/.test(navigator.userAgent))
+    window.location.href = "tel:" + number;
 
 }
 
