@@ -6475,6 +6475,19 @@ function callName(text){
   if(direct)
     return direct[1].replace(/[\s.\-]/g, "");
 
+  // "trova il numero di Sonia", "cerca Sonia in rubrica"
+  const find =
+    t.match(/^(?:(?:ciao |ehi )?bob[ ,]+)?(?:puoi |potresti |per favore |mi )?(?:trova(?:re|mi)?|cerca(?:re|mi)?|dammi|mostrami)\s+(?:il\s+)?(?:numero\s+(?:di\s+telefono\s+)?(?:di|del|della)\s+([a-zà-ù']{2,})(?:\s+(?:in|nella)\s+rubrica)?|([a-zà-ù']{2,})\s+(?:in|nella)\s+rubrica)$/i);
+
+  if(find){
+
+    const who = find[1] || find[2];
+
+    if(!/^(telefono|pagine|abitanti|emergenza|nome|numero)$/i.test(who))
+      return who.charAt(0).toUpperCase() + who.slice(1);
+
+  }
+
   // "cerca in rubrica il nome di Marco e chiama"
   if(/rubrica/i.test(t) && /\b(chiam|telefon)/i.test(t)){
 
@@ -6551,7 +6564,9 @@ function showCall(name){
     isNumber ? name : loadContacts()[name.toLowerCase()];
 
   const message = number
-    ? "📞 Tocca il tasto per chiamare " + name + "."
+    ? (isNumber
+        ? "📞 Tocca il tasto per chiamare " + name + "."
+        : "📞 " + name + ": " + number + ". Tocca il tasto per chiamare.")
     : "📞 Non ho il numero di " + name + ". Aggiungilo qui sotto.";
 
   const node = add("ai", message);
