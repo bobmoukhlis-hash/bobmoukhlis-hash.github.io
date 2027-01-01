@@ -6468,6 +6468,13 @@ function callName(text){
   let match =
     t.match(/^(?:(?:ciao |ehi )?bob[ ,]+)?(?:puoi |potresti |per favore |vorrei che )?(?:telefona(?:re)?|chiama(?:re)?|chiami)\s+(.+)$/i);
 
+  // "chiama il numero 333 1234567": numero detto o scritto direttamente
+  const direct =
+    t.match(/^(?:(?:ciao |ehi )?bob[ ,]+)?(?:puoi |potresti |per favore |vorrei che )?(?:telefona(?:re)?|chiama(?:re)?|chiami)\s+(?:(?:a|al|il|questo)\s+)?(?:numero\s+)?(\+?\d[\d\s.\-]{1,18}\d)$/i);
+
+  if(direct)
+    return direct[1].replace(/[\s.\-]/g, "");
+
   // "cerca in rubrica il nome di Marco e chiama"
   if(/rubrica/i.test(t) && /\b(chiam|telefon)/i.test(t)){
 
@@ -6538,7 +6545,10 @@ function saveContact(name, number){
 // Il telefono chiede sempre di toccare il tasto per chiamare.
 function showCall(name){
 
-  const number = loadContacts()[name.toLowerCase()];
+  const isNumber = /^\+?\d{3,}$/.test(name);
+
+  const number =
+    isNumber ? name : loadContacts()[name.toLowerCase()];
 
   const message = number
     ? "📞 Tocca il tasto per chiamare " + name + "."
@@ -6567,10 +6577,12 @@ function showCall(name){
     box.innerHTML = "";
 
     button("📞 Chiama " + name, () => {
-      window.location.href = "tel:" + loadContacts()[name.toLowerCase()];
+      window.location.href =
+        "tel:" + (isNumber ? name : loadContacts()[name.toLowerCase()]);
     });
 
-    button("✏️ Cambia numero", ask);
+    if(!isNumber)
+      button("✏️ Cambia numero", ask);
 
   };
 
