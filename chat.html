@@ -4629,39 +4629,64 @@ async function fetchJsonOrThrow(url, options){
 // RICONOSCIMENTO AUTOMATICO IMMAGINI
 // =====================================================
 
+// "crea", "creare", "creami", "creari"...: accettati anche gli errori comuni
+const IMAGE_START =
+  "^(?:(?:ciao|ehi|hey)[ ,!]+)?(?:bob[ ,!]+)?(?:per favore[ ,]+)?";
+
+const IMAGE_VERB =
+  "(?:(?:cre|gener|realizz|disegn)(?:a|are|ami|armi|ari|ai)|fammi|fai|fare|" +
+  "mi (?:crei|generi|disegni|fai|realizzi)|" +
+  "(?:puoi|potresti) (?:crear|generar|disegnar|realizzar|far)(?:mi|e)|" +
+  "(?:voglio|vorrei)|create|generate|draw|make)";
+
+
+function normalizeRequest(text){
+
+  return (text || "")
+    .toLowerCase()
+    .trim()
+    .replace(/’/g, "'");
+
+}
+
+
 function isImageRequest(text){
 
-  const t =
-    (text || "")
-      .toLowerCase()
-      .trim()
-      .replace(/’/g, "'");
-
-  // La richiesta deve INIZIARE con un comando ("crea...", "mi fai...").
-  // Cosi' una domanda come "come si crea un'immagine?" resta in chat
-  // e non consuma crediti.
-  const start =
-    "^(?:(?:ciao|ehi|hey)[ ,!]+)?(?:bob[ ,!]+)?(?:per favore[ ,]+)?";
-
-  const action =
-    "(?:(?:crea|genera|disegna|realizza)(?:mi)?|fammi|mi (?:crei|generi|disegni|fai|realizzi)|" +
-    "(?:puoi|potresti) (?:crear|generar|disegnar|realizzar|far)(?:mi|e)|" +
-    "(?:voglio|vorrei)|create|generate|draw|make)";
+  const t = normalizeRequest(text);
 
   const image =
-    "(?:foto|fotografia|immagine|immagini|disegno|illustrazione|logo|picture|image|images)";
+    "(?:foto|fotto|fotografia|immagine|immagini|imagine|disegno|illustrazione|logo|picture|image|images)";
 
   // tra il comando e "immagine" sono ammesse solo poche parole
   const between =
     "(?: +(?:me|una|un|uno|la|il|delle|dei|bella|bello|nuova|nuovo|altra|altro|an|a)\\b| +un')* *";
 
-  if(new RegExp(start + action + between + image + "\\b").test(t))
+  if(new RegExp(IMAGE_START + IMAGE_VERB + between + image + "\\b").test(t))
     return true;
 
   // "disegnami un gatto": disegnare vale anche senza la parola "immagine"
   return new RegExp(
-    start + "(?:disegnami|mi disegni|(?:puoi|potresti) disegnarmi)\\b"
+    IMAGE_START + "(?:disegn(?:a|are|ami|armi|ari)|mi disegni|(?:puoi|potresti) disegnarmi)\\b"
   ).test(t);
+
+}
+
+
+// "crea un gattino in giardino": forse vuole una foto, quindi chiediamo
+function mightBeImageRequest(text){
+
+  const t = normalizeRequest(text);
+
+  const notImage =
+    /\b(app|applicazione|sito|pagina|codice|programma|script|funzione|gioco|database|tabella|lista|elenco|testo|email|mail|messaggio|lettera|poesia|canzone|storia|racconto|articolo|post|riassunto|piano|ricetta|frase|domanda|esempio|account|token|wallet|contratto|video)\b/;
+
+  return (
+    new RegExp(
+      IMAGE_START +
+      "(?:(?:cre|gener|realizz)(?:a|are|ami|armi|ari|ai)|fammi)(?: +(?:un|una|uno)\\b| +un')"
+    ).test(t) &&
+    !notImage.test(t)
+  );
 
 }
 
@@ -5247,6 +5272,10 @@ async function sendMessage(){
   if(
     isImageRequest(
       text
+    ) ||
+    (
+      mightBeImageRequest(text) &&
+      confirm("Vuoi che crei un'immagine? Costa 15 crediti.")
     )
   ){
 
