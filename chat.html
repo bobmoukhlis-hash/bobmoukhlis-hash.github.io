@@ -5569,10 +5569,22 @@ function startMic(){
 
 
   recognition.onerror =
-    function(){
+    function(event){
 
       mic.textContent =
         "🎤";
+
+      const code = (event && event.error) || "sconosciuto";
+
+      // mostra il motivo, cosi si capisce cosa manca
+      if(code !== "aborted")
+        alert(
+          code === "no-speech"
+            ? "Non ho sentito niente. Riprova."
+            : code === "not-allowed"
+              ? "Microfono bloccato. Controlla i permessi dell'app. (not-allowed)"
+              : "Il microfono non funziona in questa app. Usa il microfono della tastiera. (" + code + ")"
+        );
 
     };
 
