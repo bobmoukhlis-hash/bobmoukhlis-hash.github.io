@@ -1889,6 +1889,15 @@ input[type="text"]::placeholder{
 
           <button
             class="tool-btn"
+            id="handsFreeBtn"
+            type="button"
+            onclick="toggleHandsFree()"
+          >
+            🎙️ Ciao Bob OFF
+          </button>
+
+          <button
+            class="tool-btn"
             id="imageBtn"
             type="button"
             onclick="generateImage()"
@@ -5479,6 +5488,11 @@ async function sendMessage(){
 
 function startMic(){
 
+  if(HANDS_FREE){
+    showToast("🎙️ Ti sto già ascoltando: di' Ciao Bob");
+    return;
+  }
+
   const SpeechRecognition =
     window.SpeechRecognition ||
     window.webkitSpeechRecognition;
@@ -6250,6 +6264,299 @@ image.addEventListener(
   }
 
 }
+
+// =====================================================
+// ASSISTENTE VOCALE "CIAO BOB"
+// Funziona solo con l'app aperta sullo schermo.
+// =====================================================
+
+let HANDS_FREE = false;
+let voiceRecognition = null;
+let awakeUntil = 0;
+
+const CONTACTS_KEY = "bob_contacts";
+
+
+function toggleHandsFree(){
+
+  if(HANDS_FREE){
+    stopHandsFree();
+    return;
+  }
+
+  if(!(window.SpeechRecognition || window.webkitSpeechRecognition)){
+    alert("Il comando vocale non è supportato su questo dispositivo");
+    return;
+  }
+
+  HANDS_FREE = true;
+  $("handsFreeBtn").textContent = "🎙️ Ciao Bob ON";
+  closeTools();
+  showToast("🎙️ Di' \"Ciao Bob\"");
+  listenForBob();
+
+}
+
+
+function stopHandsFree(){
+
+  HANDS_FREE = false;
+  awakeUntil = 0;
+  $("handsFreeBtn").textContent = "🎙️ Ciao Bob OFF";
+  $("micBtn").textContent = "🎤";
+
+  if(voiceRecognition)
+    voiceRecognition.abort();
+
+}
+
+
+function listenForBob(){
+
+  if(!HANDS_FREE || voiceRecognition)
+    return;
+
+  // Bob non deve ascoltare la propria voce
+  if("speechSynthesis" in window && speechSynthesis.speaking){
+    setTimeout(listenForBob, 500);
+    return;
+  }
+
+  const Recognition =
+    window.SpeechRecognition || window.webkitSpeechRecognition;
+
+  const recognition = new Recognition();
+
+  recognition.lang = "it-IT";
+  recognition.continuous = false;
+  recognition.interimResults = false;
+
+  recognition.onresult = event => {
+
+    if("speechSynthesis" in window && speechSynthesis.speaking)
+      return;
+
+    handleVoice(event.results[0][0].transcript);
+
+  };
+
+  recognition.onerror = event => {
+
+    if(["not-allowed", "service-not-allowed", "audio-capture"].includes(event.error)){
+      stopHandsFree();
+      showToast("⚠️ Microfono non disponibile");
+    }
+
+  };
+
+  recognition.onend = () => {
+
+    voiceRecognition = null;
+
+    if(HANDS_FREE)
+      setTimeout(listenForBob, 300);
+
+  };
+
+  voiceRecognition = recognition;
+  $("micBtn").textContent = "👂";
+
+  try{
+    recognition.start();
+  }catch{
+    voiceRecognition = null;
+    stopHandsFree();
+  }
+
+}
+
+
+function handleVoice(heard){
+
+  let text = (heard || "").trim();
+
+  const wake =
+    text.match(/^(?:ciao|ehi|hey|ok)[ ,]+(?:bob|bobo|bo)\b[ ,.!?]*/i);
+
+  if(wake){
+
+    text = text.slice(wake[0].length).trim();
+    awakeUntil = Date.now() + 15000;
+
+    if(!text){
+      showToast("🎙️ Dimmi");
+      speak("Dimmi");
+      return;
+    }
+
+  }
+
+  const rest =
+    /^(?:bob[ ,]+)?(?:riposati|riposa|basta|smetti di ascoltare)[.!]?$/i;
+
+  if(rest.test(text)){
+    stopHandsFree();
+    speak("Va bene, mi riposo");
+    showToast("😴 Bob si riposa");
+    return;
+  }
+
+  // senza "Ciao Bob" non faccio niente
+  if(!wake && Date.now() > awakeUntil)
+    return;
+
+  awakeUntil = 0;
+
+  runVoiceCommand(text);
+
+}
+
+
+function runVoiceCommand(text){
+
+  const call =
+    text.match(/^(?:puoi |per favore )?(?:telefona(?:re)?|chiama(?:re|mi)?)\s+(?:al |alla |a |ad )?(.+?)[.!?]*$/i);
+
+  if(call){
+    add("user", text);
+    showCall(call[1].trim());
+    return;
+  }
+
+  if(/^(?:puoi )?(?:crea|creare|genera|fammi|fai)(?:mi)?\b.*\bvideo\b/i.test(text)){
+    const reply = "I video non sono ancora disponibili.";
+    add("user", text);
+    add("ai", reply);
+    speak(reply);
+    return;
+  }
+
+  // tutto il resto (foto e domande) come se lo avessi scritto
+  $("input").value = text;
+  sendMessage();
+
+}
+
+
+// ---------------- TELEFONO ----------------
+
+function loadContacts(){
+
+  try{
+    return JSON.parse(localStorage.getItem(CONTACTS_KEY)) || {};
+  }catch{
+    return {};
+  }
+
+}
+
+
+function saveContact(name, number){
+
+  const clean = String(number || "").replace(/[^\d+*#]/g, "");
+
+  if(clean.length < 3){
+    showToast("⚠️ Numero non valido");
+    return false;
+  }
+
+  const contacts = loadContacts();
+  contacts[name.toLowerCase()] = clean;
+  localStorage.setItem(CONTACTS_KEY, JSON.stringify(contacts));
+
+  return true;
+
+}
+
+
+// Il telefono chiede sempre di toccare il tasto per chiamare.
+function showCall(name){
+
+  const number = loadContacts()[name.toLowerCase()];
+
+  const message = number
+    ? "📞 Tocca il tasto per chiamare " + name + "."
+    : "📞 Non ho il numero di " + name + ". Aggiungilo qui sotto.";
+
+  const node = add("ai", message);
+
+  speak(message.replace("📞 ", ""));
+
+  const box = document.createElement("div");
+  box.className = "message-actions";
+
+  const button = (label, action) => {
+
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "message-action";
+    b.textContent = label;
+    b.onclick = action;
+    box.appendChild(b);
+
+  };
+
+  const ready = () => {
+
+    box.innerHTML = "";
+
+    button("📞 Chiama " + name, () => {
+      window.location.href = "tel:" + loadContacts()[name.toLowerCase()];
+    });
+
+    button("✏️ Cambia numero", ask);
+
+  };
+
+  const ask = () => {
+
+    const value = prompt("Numero di telefono di " + name + ":");
+
+    if(value && saveContact(name, value))
+      ready();
+
+  };
+
+  if(number){
+
+    ready();
+
+  }else{
+
+    if(navigator.contacts && navigator.contacts.select){
+
+      button("👤 Scegli dalla rubrica", async () => {
+
+        try{
+
+          const picked =
+            await navigator.contacts.select(["tel"], { multiple:false });
+
+          const tel =
+            picked[0] && picked[0].tel && picked[0].tel[0];
+
+          if(tel && saveContact(name, tel))
+            ready();
+
+        }catch(error){
+
+          console.error("Rubrica:", error);
+
+        }
+
+      });
+
+    }
+
+    button("✏️ Scrivi il numero", ask);
+
+  }
+
+  node.appendChild(box);
+  $("messages").scrollTop = $("messages").scrollHeight;
+
+}
+
 
     // =====================================================
 // START
