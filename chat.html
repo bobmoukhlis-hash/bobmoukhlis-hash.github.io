@@ -1504,6 +1504,39 @@ input[type="text"]::placeholder{
     }
 
     /* =========================
+       GALLERIA
+       ========================= */
+
+    .gallery-box{
+      max-width:520px;
+      max-height:90vh;
+      overflow-y:auto;
+    }
+
+    .gallery-grid{
+      display:grid;
+      grid-template-columns:1fr 1fr;
+      gap:10px;
+      font-size:13px;
+      color:#94a3b8;
+    }
+
+    .gallery-grid img{
+      width:100%;
+      aspect-ratio:1;
+      object-fit:cover;
+      border-radius:12px;
+      cursor:pointer;
+    }
+
+    .gallery-actions{
+      display:flex;
+      align-items:flex-end;
+      justify-content:space-between;
+      gap:6px;
+    }
+
+    /* =========================
        MOBILE
        ========================= */
 
@@ -1657,6 +1690,16 @@ input[type="text"]::placeholder{
 
 
 
+
+
+    <button
+      class="menu-item"
+      type="button"
+      onclick="openBobSection('images')"
+    >
+      <span class="menu-item-icon">🖼️</span>
+      <span>Le mie immagini</span>
+    </button>
 
 
     <button
@@ -2211,6 +2254,14 @@ input[type="text"]::placeholder{
         conversation.messages.forEach(
           message => {
 
+            if(message.photoId){
+
+              addPhotoMessage(message.photoId);
+
+              return;
+
+            }
+
             add(
               message.role,
               message.text,
@@ -2549,16 +2600,7 @@ input[type="text"]::placeholder{
 
       if(section === "images"){
 
-        showToast(
-          "🖼️ Le mie immagini"
-        );
-
-
-        add(
-          "ai",
-          "🖼️ Le mie immagini\n\nLa galleria delle immagini di Bob sarà disponibile qui."
-        );
-
+        openGallery();
 
         return;
 
@@ -3147,7 +3189,7 @@ async function openCreditsPanel(){
         <div class="credits-stat">
 
           <strong>
-            100
+            20
           </strong>
 
           <span>
@@ -3232,6 +3274,385 @@ function closeCreditsPanel(){
   }
 
 }
+
+    // =====================================================
+    // LE MIE IMMAGINI: SALVATAGGIO E DOWNLOAD
+    // Le foto restano salvate sul telefono (IndexedDB).
+    // =====================================================
+
+    function photoStore(mode, action){
+
+      return new Promise((resolve, reject) => {
+
+        const open =
+          indexedDB.open("bob_photos", 1);
+
+        open.onupgradeneeded = () =>
+          open.result.createObjectStore(
+            "photos",
+            { keyPath:"id", autoIncrement:true }
+          );
+
+        open.onerror = () => reject(open.error);
+
+        open.onsuccess = () => {
+
+          const db = open.result;
+
+          const tx =
+            db.transaction("photos", mode);
+
+          const request =
+            action(tx.objectStore("photos"));
+
+          tx.oncomplete = () => {
+            db.close();
+            resolve(request.result);
+          };
+
+          tx.onerror = tx.onabort = () => {
+            db.close();
+            reject(tx.error);
+          };
+
+        };
+
+      });
+
+    }
+
+
+    async function savePhoto(blob, prompt, kind){
+
+      try{
+
+        return await photoStore("readwrite", store =>
+          store.add({
+            blob:blob,
+            prompt:prompt || "",
+            kind:kind,
+            time:Date.now()
+          })
+        );
+
+      }catch(error){
+
+        console.error("Errore salvataggio foto:", error);
+
+        showToast("⚠️ Foto non salvata: scaricala ora");
+
+      }
+
+    }
+
+
+    // salva la foto e la ricorda nella conversazione in cui e' nata
+    async function savePhotoInChat(blob, prompt, kind, chatId){
+
+      const photoId =
+        await savePhoto(blob, prompt, kind);
+
+      const conversation =
+        conversations.find(item => item.id === chatId);
+
+      if(!photoId || !conversation)
+        return;
+
+      conversation.messages.push({
+        role:"ai",
+        text:"",
+        photoId:photoId,
+        time:Date.now()
+      });
+
+      saveConversations();
+
+    }
+
+
+    // rimette nella chat una foto salvata
+    function addPhotoMessage(photoId){
+
+      const wrapper = document.createElement("div");
+      wrapper.className = "msg ai";
+
+      const line = document.createElement("div");
+      line.className = "message-line";
+
+      const avatar = document.createElement("div");
+      avatar.className = "avatar";
+      avatar.textContent = "🤖";
+
+      const content = document.createElement("div");
+      content.style.maxWidth = "82%";
+
+      line.appendChild(avatar);
+      line.appendChild(content);
+      wrapper.appendChild(line);
+      $("messages").appendChild(wrapper);
+
+      const missing = () => {
+
+        const note = document.createElement("div");
+        note.className = "bubble";
+        note.style.maxWidth = "100%";
+        note.textContent = "🖼️ Immagine non più disponibile";
+        content.appendChild(note);
+
+      };
+
+      photoStore("readonly", store => store.get(photoId))
+        .then(photo => {
+
+          if(!photo){
+            missing();
+            return;
+          }
+
+          const url = URL.createObjectURL(photo.blob);
+
+          const img = document.createElement("img");
+          img.src = url;
+          img.alt = photo.prompt || "Immagine di Bob";
+          img.style.cssText =
+            "display:block;width:100%;max-width:620px;border-radius:16px;cursor:pointer";
+          img.onclick = () => openImageViewer(url);
+          img.onload = () => {
+            $("messages").scrollTop = $("messages").scrollHeight;
+          };
+
+          content.appendChild(img);
+          content.appendChild(createDownloadButton(photo.blob));
+
+        })
+        .catch(missing);
+
+    }
+
+
+    async function downloadPhoto(blob){
+
+      const type =
+        blob.type && blob.type.startsWith("image/")
+          ? blob.type
+          : "image/png";
+
+      const extension =
+        type === "image/jpeg" ? "jpg" : type.split("/")[1];
+
+      const name =
+        "bob-" + Date.now() + "." + extension;
+
+      // Sul telefono: pannello "Salva / Condividi"
+      try{
+
+        const file =
+          new File([blob], name, { type:type });
+
+        if(
+          navigator.canShare &&
+          navigator.canShare({ files:[file] }) &&
+          window.matchMedia("(pointer: coarse)").matches
+        ){
+
+          await navigator.share({ files:[file] });
+
+          return;
+
+        }
+
+      }catch(error){
+
+        if(error && error.name === "AbortError")
+          return;
+
+        console.error("Condivisione non riuscita:", error);
+
+      }
+
+      // Computer o browser senza condivisione: download normale
+      const url =
+        URL.createObjectURL(blob);
+
+      const link =
+        document.createElement("a");
+
+      link.href = url;
+      link.download = name;
+
+      document.body.appendChild(link);
+
+      link.click();
+
+      link.remove();
+
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+
+      showToast("⬇️ Download avviato");
+
+    }
+
+
+    function createDownloadButton(blob){
+
+      const button =
+        document.createElement("button");
+
+      button.type = "button";
+      button.className = "message-action download-btn";
+      button.textContent = "⬇️ Scarica foto";
+      button.style.marginTop = "8px";
+
+      button.onclick = () => downloadPhoto(blob);
+
+      return button;
+
+    }
+
+
+    let galleryUrls = [];
+
+
+    function closeGallery(){
+
+      const modal = $("galleryModal");
+
+      if(modal)
+        modal.remove();
+
+      galleryUrls.forEach(url => URL.revokeObjectURL(url));
+
+      galleryUrls = [];
+
+    }
+
+
+    async function openGallery(){
+
+      let photos;
+
+      try{
+
+        photos =
+          await photoStore("readonly", store => store.getAll());
+
+      }catch(error){
+
+        console.error("Errore galleria:", error);
+
+        showToast("⚠️ Impossibile aprire le immagini");
+
+        return;
+
+      }
+
+      closeGallery();
+
+      const modal =
+        document.createElement("div");
+
+      modal.className = "credits-modal";
+      modal.id = "galleryModal";
+
+      modal.innerHTML = `
+        <div class="credits-box gallery-box">
+          <div class="credits-header">
+            <div class="credits-title">🖼️ Le mie immagini</div>
+            <button class="credits-close" type="button" aria-label="Chiudi">×</button>
+          </div>
+          <div class="gallery-grid"></div>
+          <div class="credits-note">
+            Le immagini sono salvate solo su questo dispositivo.
+            Se cancelli i dati dell'app si perdono.
+          </div>
+        </div>
+      `;
+
+      modal.querySelector(".credits-close").onclick =
+        closeGallery;
+
+      modal.onclick = event => {
+        if(event.target === modal)
+          closeGallery();
+      };
+
+      const grid =
+        modal.querySelector(".gallery-grid");
+
+      if(!photos.length){
+
+        grid.textContent =
+          "Ancora nessuna immagine. Crea o modifica una foto e la troverai qui.";
+
+        grid.style.display = "block";
+
+      }
+
+      photos.reverse().forEach(photo => {
+
+        const url =
+          URL.createObjectURL(photo.blob);
+
+        galleryUrls.push(url);
+
+        const card =
+          document.createElement("div");
+
+        const img =
+          document.createElement("img");
+
+        img.src = url;
+        img.alt = photo.prompt || "Immagine di Bob";
+        img.onclick = () => openImageViewer(url);
+
+        const remove =
+          document.createElement("button");
+
+        remove.type = "button";
+        remove.className = "message-action";
+        remove.textContent = "🗑️";
+        remove.setAttribute("aria-label", "Elimina immagine");
+
+        remove.onclick = async () => {
+
+          if(!confirm("Eliminare questa immagine?"))
+            return;
+
+          try{
+
+            await photoStore("readwrite", store => store.delete(photo.id));
+
+            openGallery();
+
+          }catch(error){
+
+            console.error("Errore eliminazione:", error);
+
+            showToast("⚠️ Impossibile eliminare");
+
+          }
+
+        };
+
+        const actions =
+          document.createElement("div");
+
+        actions.className = "gallery-actions";
+
+        actions.appendChild(createDownloadButton(photo.blob));
+        actions.appendChild(remove);
+
+        card.appendChild(img);
+        card.appendChild(actions);
+
+        grid.appendChild(card);
+
+      });
+
+      document.body.appendChild(modal);
+
+    }
+
 
     // =====================================================
     // TOAST
@@ -4213,18 +4634,35 @@ function isImageRequest(text){
   const t =
     (text || "")
       .toLowerCase()
-      .trim();
+      .trim()
+      .replace(/’/g, "'");
+
+  // La richiesta deve INIZIARE con un comando ("crea...", "mi fai...").
+  // Cosi' una domanda come "come si crea un'immagine?" resta in chat
+  // e non consuma crediti.
+  const start =
+    "^(?:(?:ciao|ehi|hey)[ ,!]+)?(?:bob[ ,!]+)?(?:per favore[ ,]+)?";
 
   const action =
-    /\b(crea|creare|genera|generare|disegna|disegnare|fammi|realizza|realizzare)\b/i;
+    "(?:(?:crea|genera|disegna|realizza)(?:mi)?|fammi|mi (?:crei|generi|disegni|fai|realizzi)|" +
+    "(?:puoi|potresti) (?:crear|generar|disegnar|realizzar|far)(?:mi|e)|" +
+    "(?:voglio|vorrei)|create|generate|draw|make)";
 
   const image =
-    /\b(foto|fotografia|immagine|immagini|disegno|picture|image|images)\b/i;
+    "(?:foto|fotografia|immagine|immagini|disegno|illustrazione|logo|picture|image|images)";
 
-  return (
-    action.test(t) &&
-    image.test(t)
-  );
+  // tra il comando e "immagine" sono ammesse solo poche parole
+  const between =
+    "(?: +(?:me|una|un|uno|la|il|delle|dei|bella|bello|nuova|nuovo|altra|altro|an|a)\\b| +un')* *";
+
+  if(new RegExp(start + action + between + image + "\\b").test(t))
+    return true;
+
+  // "disegnami un gatto": disegnare vale anche senza la parola "immagine"
+  return new RegExp(
+    start + "(?:disegnami|mi disegni|(?:puoi|potresti) disegnarmi)\\b"
+  ).test(t);
+
 }
 
 // =====================================================
@@ -4348,8 +4786,12 @@ function openImageViewer(imageUrl){
 
 function isEditRequest(text){
 
-  return /(^|\s)(togli|rimuovi|elimina|cancella|cambia|modifica|sostituisci|aggiungi|metti|mettimi|trasforma|trasformami|rendi|rendimi|fammi|migliora|colora|ritaglia|remove|change|add|make|edit)(\s|$|[.,!?])/i
-    .test(text || "");
+  const t =
+    (text || "").toLowerCase();
+
+  // comandi: togli, toglimi, togliere, puoi cambiare...
+  return /(^|\s|')(togli|toglimi|togliere|rimuovi|rimuovere|elimina|eliminare|cancella|cancellare|cambia|cambiami|cambiare|modifica|modificare|sostituisci|sostituire|aggiungi|aggiungimi|aggiungere|metti|mettimi|mettere|mettermi|trasforma|trasformami|trasformare|rendi|rendimi|rendere|fammi|migliora|migliorare|colora|colorare|ritaglia|ritagliare|schiarisci|schiarire|sfoca|sfocare|ritocca|ritoccare|correggi|correggere|remove|change|add|make|edit)(\s|$|[.,!?])/
+    .test(t);
 
 }
 
@@ -4483,6 +4925,10 @@ async function sendMessage(){
       "user",
       text
     );
+
+    // conversazione in cui e' stata chiesta la modifica
+    const chatId =
+      activeConversationId;
 
     const typing =
       add(
@@ -4696,6 +5142,14 @@ async function sendMessage(){
       );
 
 
+      // salva la foto e aggiunge il pulsante per scaricarla
+      content.appendChild(
+        createDownloadButton(blob)
+      );
+
+      savePhotoInChat(blob, text, "modificata", chatId);
+
+
       line.appendChild(
         avatar
       );
@@ -4710,9 +5164,14 @@ async function sendMessage(){
       );
 
 
-      $("messages").appendChild(
-        wrapper
-      );
+      // se nel frattempo hai cambiato chat, la trovi in quella giusta
+      if(chatId === activeConversationId){
+
+        $("messages").appendChild(
+          wrapper
+        );
+
+      }
 
 
       $("messages").scrollTop =
@@ -4744,15 +5203,7 @@ async function sendMessage(){
       }
 
 
-      window.bobSelectedPhoto =
-        null;
-
-      window.bobSelectedPhotoUrl =
-        null;
-
-      input.placeholder =
-        "Scrivi un messaggio...";
-
+      // La foto resta selezionata: si puo' riprovare.
 
       console.error(
         "Errore modifica foto:",
@@ -5201,8 +5652,8 @@ function startMic(){
       "bubble";
 
     bubble.textContent =
-      "📸 Foto ricevuta. Fammi una domanda sulla foto, oppure scrivi cosa vuoi modificare.\n\n" +
-      "Esempio: \"Togli lo sfondo e mettimi sulla spiaggia\".";
+      "📸 Foto ricevuta. Fammi una domanda sulla foto, oppure scrivi cosa vuoi modificare (solo foto senza persone).\n\n" +
+      "Esempio: \"Togli lo sfondo e metti una spiaggia\".";
 
 
     // =================================================
@@ -5403,6 +5854,10 @@ async function generateImage(){
     "user",
     "🖼️ " + prompt
   );
+
+
+  const chatId =
+    activeConversationId;
 
 
   const typing =
@@ -5676,6 +6131,14 @@ image.addEventListener(
     );
 
 
+    // salva l'immagine e aggiunge il pulsante per scaricarla
+    content.appendChild(
+      createDownloadButton(blob)
+    );
+
+    savePhotoInChat(blob, prompt, "creata", chatId);
+
+
     line.appendChild(
       avatar2
     );
@@ -5690,9 +6153,13 @@ image.addEventListener(
     );
 
 
-    $("messages").appendChild(
-      d
-    );
+    if(chatId === activeConversationId){
+
+      $("messages").appendChild(
+        d
+      );
+
+    }
 
 
     $("messages").scrollTop =
